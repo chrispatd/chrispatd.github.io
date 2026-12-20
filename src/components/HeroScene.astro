@@ -1,0 +1,421 @@
+---
+// Full-bleed hero drawn as SVG (sharp at any size): a night sky with twinkling stars, aurora and shooting
+// stars in the dark theme, a daytime sky with sun and drifting clouds in the light theme. The name is typed
+// in giant letters behind the portrait; layers drift with the pointer and with scroll. Every colour comes
+// from the --hs-* tokens in the style block, so the theme switch repaints the whole scene.
+import { Picture } from 'astro:assets';
+import TechIcon from './TechIcon.astro';
+import { profile, mailto } from '../data/profile';
+import studio from '../assets/photo/studio.png';
+
+// Deterministic pseudo-random so the sky is identical on every build.
+let seed = 7;
+const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+const W = 1600;
+const H = 900;
+const stars = Array.from({ length: 140 }, () => ({
+  x: +(rand() * W).toFixed(1),
+  y: +(rand() * H * 0.62).toFixed(1),
+  r: +(rand() < 0.9 ? 0.6 + rand() * 0.9 : 1.6 + rand() * 0.8).toFixed(2),
+  o: +(0.35 + rand() * 0.65).toFixed(2),
+}));
+
+// A ridge line: random walk with a few big peaks, closed down to the bottom edge.
+const ridge = (base: number, amp: number, step: number, peaks: [number, number][]) => {
+  const pts: string[] = [];
+  let y = base;
+  for (let x = -40; x <= W + 40; x += step) {
+    y += (rand() - 0.5) * amp * 0.35;
+    y = Math.min(base + amp * 0.4, Math.max(base - amp * 0.4, y));
+    const lift = peaks.reduce((m, [px, ph]) => Math.max(m, ph * Math.max(0, 1 - Math.abs(x - px) / (ph * 2.2))), 0);
+    pts.push(`${x},${(y - lift).toFixed(1)}`);
+  }
+  return `M-40,${H} L${pts.join(' L')} L${W + 40},${H} Z`;
+};
+const far = ridge(560, 60, 28, [[420, 180], [980, 260], [1380, 150]]);
+const mid = ridge(650, 50, 24, [[180, 120], [760, 170], [1240, 130]]);
+const near = ridge(760, 36, 20, [[520, 70], [1100, 90]]);
+
+// Clouds for the daytime sky: a few puffs per cloud, drifting at different speeds (see the style block).
+const clouds = [
+  { x: 120, y: 150, s: 1.1 },
+  { x: 620, y: 90, s: 0.8 },
+  { x: 1050, y: 190, s: 1.3 },
+  { x: 1380, y: 110, s: 0.7 },
+  { x: 300, y: 300, s: 0.6 },
+];
+
+const specs = ['Laravel', 'PostgreSQL', 'Docker', 'Nginx'];
+---
+<section id="hero" class="hero hero-scene relative isolate overflow-clip" data-hero aria-labelledby="hero-name">
+  <!-- Sky -->
+  <div class="hero-layer layer-sky absolute inset-0 -z-10" data-depth="-8 -6" aria-hidden="true">
+    <svg class="size-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" focusable="false">
+      <defs>
+        <linearGradient id="hs-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="st-sky-0" />
+          <stop offset="0.55" class="st-sky-1" />
+          <stop offset="1" class="st-sky-2" />
+        </linearGradient>
+        <radialGradient id="hs-orb" cx="0.78" cy="0.2" r="0.38">
+          <stop offset="0" class="st-orb-0" />
+          <stop offset="1" class="st-orb-1" />
+        </radialGradient>
+        <linearGradient id="hs-shoot" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0" />
+          <stop offset="1" stop-color="#ffffff" stop-opacity="0.95" />
+        </linearGradient>
+        <filter id="hs-soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
+      </defs>
+      <rect width={W} height={H} fill="url(#hs-sky)" />
+      <rect width={W} height={H} fill="url(#hs-orb)" />
+      <!-- moon (night) / sun (day) -->
+      <circle class="hs-moon" cx="1248" cy="180" r="34" />
+      <circle class="hs-sun ambient" cx="1248" cy="180" r="70" />
+      <g class="hs-stars">
+        {stars.map((s, i) => <circle class:list={['star', i % 4 === 0 && 'ambient tw']} cx={s.x} cy={s.y} r={s.r} opacity={s.o} />)}
+      </g>
+      <g class="hs-shooting">
+        <line class="shoot ambient" x1="0" y1="0" x2="160" y2="0" stroke="url(#hs-shoot)" stroke-width="2" stroke-linecap="round" />
+        <line class="shoot shoot-2 ambient" x1="0" y1="0" x2="120" y2="0" stroke="url(#hs-shoot)" stroke-width="1.6" stroke-linecap="round" />
+      </g>
+      <g class="hs-clouds" filter="url(#hs-soft)">
+        {clouds.map((c, i) => (
+          <g class:list={['cloud ambient', `cloud-${i}`]}>
+            <g transform={`translate(${c.x} ${c.y}) scale(${c.s})`}>
+              <ellipse cx="0" cy="0" rx="90" ry="30" />
+              <ellipse cx="-50" cy="8" rx="60" ry="24" />
+              <ellipse cx="55" cy="6" rx="70" ry="26" />
+              <ellipse cx="10" cy="-22" rx="55" ry="30" />
+            </g>
+          </g>
+        ))}
+      </g>
+    </svg>
+    <!-- Aurora ribbons (night) -->
+    <div class="aurora ambient aurora-a"></div>
+    <div class="aurora ambient aurora-b"></div>
+  </div>
+
+  <div class="hero-layer layer-far absolute inset-x-0 bottom-0 -z-10 h-full" data-depth="-16 -8" aria-hidden="true">
+    <svg class="size-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" focusable="false">
+      <defs>
+        <linearGradient id="hs-far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="st-far-0" />
+          <stop offset="0.35" class="st-far-1" />
+          <stop offset="1" class="st-far-2" />
+        </linearGradient>
+      </defs>
+      <path d={far} fill="url(#hs-far)" />
+    </svg>
+  </div>
+
+  <!-- Giant typed name sits behind the portrait -->
+  <div data-depth="22 12" class="hero-layer layer-name pointer-events-none absolute inset-x-0 top-[17%] z-10 px-4 text-center sm:top-[15%]">
+    <h1 id="hero-name" data-type class="hero-name mx-auto font-semibold leading-[0.95] tracking-[-0.055em]">
+      <span class="sr-only">{profile.name}</span>
+      <span class="type-line" aria-hidden="true"><span class="tt">Christian</span> <span class="tt">Hendry</span><span class="tt-dot text-[var(--accent-2)]">.</span><span class="caret"></span></span>
+    </h1>
+  </div>
+
+  <div class="hero-layer layer-mid absolute inset-x-0 bottom-0 z-10 h-full" data-depth="-26 -10" aria-hidden="true">
+    <svg class="size-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" focusable="false">
+      <defs>
+        <linearGradient id="hs-mid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="st-mid-0" />
+          <stop offset="1" class="st-mid-1" />
+        </linearGradient>
+      </defs>
+      <path d={mid} fill="url(#hs-mid)" opacity="0.92" />
+    </svg>
+  </div>
+
+  <!-- Portrait -->
+  <div data-depth="-34 -10" data-center class="hero-layer layer-person absolute bottom-0 left-1/2 z-20 w-[min(96vw,30rem)] -translate-x-1/2 sm:w-[min(80vw,38rem)] lg:w-[min(46vw,42rem)]">
+    <div class="person-glow absolute inset-x-[10%] bottom-[8%] top-[18%] -z-10 rounded-full" aria-hidden="true"></div>
+    <Picture src={studio} alt="Portrait of Christian Hendry in a black suit, arms crossed" formats={['avif', 'webp']} fallbackFormat="png" widths={[420, 640, 860, 1100, 1400]} sizes="(min-width: 1024px) min(46vw, 42rem), min(74vw, 26rem)" class="enter-solid block h-auto w-full" loading="eager" fetchpriority="high" data-hero-photo />
+  </div>
+
+  <div class="hero-layer layer-near absolute inset-x-0 bottom-0 z-[15] h-full" data-depth="-44 0" aria-hidden="true">
+    <svg class="size-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" focusable="false">
+      <path d={near} class="hs-near" />
+    </svg>
+  </div>
+  <div class="hero-fade pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[26%]" aria-hidden="true"></div>
+
+  <!-- Copy and spec card -->
+  <div class="hero-ui relative z-40 mx-auto flex h-full max-w-7xl flex-col justify-end gap-6 px-4 pb-10 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:pb-14">
+    <div class="hero-copy max-w-md">
+      <p class="kicker enter"><span class="hero-muted">~/jakarta</span> <span class="text-[var(--accent)]">$</span> <span data-cmd>whoami</span></p>
+      <p class="hero-ink enter mt-3 text-[clamp(1.6rem,3vw,2.4rem)] font-semibold leading-[1.05] tracking-[-0.03em] [--d:120ms]">Systems that stay fast, secure, and online.</p>
+      <p class="hero-soft enter glass mt-4 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm [--d:180ms]">
+        <span class="relative flex size-2"><span class="absolute inline-flex size-full rounded-full bg-emerald-400 opacity-60 motion-safe:animate-ping"></span><span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span></span>
+        {profile.role} · open to remote roles
+      </p>
+      <div class="enter mt-5 flex flex-wrap gap-3 [--d:240ms]">
+        <a href={mailto} class="btn-primary rounded-full px-6 py-3 font-medium">Email me</a>
+        <a href={profile.cv} data-cv-open class="hero-ink glass rounded-full px-6 py-3 font-medium">View CV</a>
+      </div>
+    </div>
+
+    <aside data-depth="14 10" class="hero-ink spec-card enter glass hidden w-[19rem] rounded-[26px] p-5 lg:block [--d:300ms]" aria-label="Specialisation">
+      <div class="flex items-start justify-between">
+        <span class="grid size-11 grid-cols-2 gap-1" aria-hidden="true">
+          <span class="rounded-[5px] bg-[var(--accent-2)]"></span><span class="spec-tile rounded-[5px]"></span>
+          <span class="spec-tile rounded-[5px]"></span><span class="rounded-[5px] bg-[var(--accent)]"></span>
+        </span>
+        <p class="hero-muted text-right font-mono text-[11px] leading-snug">{profile.location}<br />UTC+7 · remote</p>
+      </div>
+      <div class="spec-rule my-4 h-px"></div>
+      <p class="spec-badge inline-block rounded-md bg-[var(--accent-2)] px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider">SPECIALISATION</p>
+      <p class="mt-2.5 text-2xl font-semibold leading-tight tracking-tight">{profile.focus}</p>
+      <ul class="mt-3 flex flex-wrap gap-1.5" aria-label="Main tools">
+        {specs.map((s) => <li class="spec-chip flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px]"><TechIcon name={s} class="size-3" />{s}</li>)}
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<style>
+  /* Night is the default (dark theme). */
+  .hero-scene {
+    --hs-bg: #030816;
+    --hs-sky-0: #030816;
+    --hs-sky-1: #0b1d47;
+    --hs-sky-2: #1d3f8f;
+    --hs-orb: rgb(156 192 255 / 0.35);
+    --hs-far-0: #5c7bc4;
+    --hs-far-1: #2a4688;
+    --hs-far-2: #14275a;
+    --hs-mid-0: #1d3a7a;
+    --hs-mid-1: #0a1736;
+    --hs-near: rgb(6 13 34 / 0.55);
+    --hs-name: #f4f7ff;
+    --hs-name-glow: rgb(91 140 255 / 0.35);
+    --hs-ink: #ffffff;
+    --hs-soft: #dbe6ff;
+    --hs-muted: #9fb2d6;
+    --hs-fade: #050b1a;
+    --glass-tint: rgb(13 26 58 / 0.55);
+    --glass-edge: rgb(150 180 255 / 0.16);
+    --glass-shade: rgb(0 0 0 / 0.45);
+    --accent: #5b8cff;
+    --accent-2: #2dd4f0;
+    height: max(100svh, 40rem);
+    background: var(--hs-bg);
+    color: var(--hs-ink);
+  }
+  /* Day (light theme): bright sky, sun, clouds; ink turns navy. */
+  :global(:root[data-theme='light']) .hero-scene {
+    --hs-bg: #8ec0f5;
+    --hs-sky-0: #3d7fe0;
+    --hs-sky-1: #8ec0f5;
+    --hs-sky-2: #e9f3ff;
+    --hs-orb: rgb(255 244 214 / 0.85);
+    --hs-far-0: #b9cdf0;
+    --hs-far-1: #91aee3;
+    --hs-far-2: #7393d4;
+    --hs-mid-0: #6f90d4;
+    --hs-mid-1: #4a6cb8;
+    --hs-near: rgb(40 70 140 / 0.3);
+    --hs-name: #0b1630;
+    --hs-name-glow: rgb(255 255 255 / 0.55);
+    --hs-ink: #0b1630;
+    --hs-soft: #22314f;
+    --hs-muted: #3c4b6b;
+    --hs-fade: #f3f6fc;
+    --glass-tint: rgb(255 255 255 / 0.62);
+    --glass-edge: rgb(255 255 255 / 0.9);
+    --glass-shade: rgb(11 22 48 / 0.08);
+    --accent: #1d4ed8;
+    --accent-2: #0e7490;
+  }
+  .st-sky-0 { stop-color: var(--hs-sky-0); }
+  .st-sky-1 { stop-color: var(--hs-sky-1); }
+  .st-sky-2 { stop-color: var(--hs-sky-2); }
+  .st-orb-0 { stop-color: var(--hs-orb); }
+  .st-orb-1 { stop-color: var(--hs-orb); stop-opacity: 0; }
+  .st-far-0 { stop-color: var(--hs-far-0); }
+  .st-far-1 { stop-color: var(--hs-far-1); }
+  .st-far-2 { stop-color: var(--hs-far-2); }
+  .st-mid-0 { stop-color: var(--hs-mid-0); }
+  .st-mid-1 { stop-color: var(--hs-mid-1); }
+  .hs-near { fill: var(--hs-near); }
+  .hero-ink { color: var(--hs-ink); }
+  .hero-soft { color: var(--hs-soft); }
+  .hero-muted { color: var(--hs-muted); }
+  .spec-tile { background: color-mix(in oklab, var(--hs-ink) 75%, transparent); }
+  .spec-rule { background: color-mix(in oklab, var(--hs-ink) 15%, transparent); }
+  .spec-chip { background: color-mix(in oklab, var(--hs-ink) 10%, transparent); }
+  .spec-badge { color: #03111f; }
+  :global(:root[data-theme='light']) .spec-badge { color: #ffffff; }
+
+  /* Night-only and day-only pieces. */
+  .hs-moon { fill: #e8efff; filter: drop-shadow(0 0 24px rgb(190 210 255 / 0.8)); }
+  .hs-sun { fill: #fff3c4; opacity: 0; }
+  .hs-clouds { fill: #ffffff; opacity: 0; }
+  :global(:root[data-theme='light']) .hero-scene :is(.hs-stars, .hs-shooting, .hs-moon, .aurora) { display: none; }
+  :global(:root[data-theme='light']) .hero-scene .hs-sun { opacity: 0.95; filter: drop-shadow(0 0 60px rgb(255 230 160 / 0.9)); }
+  :global(:root[data-theme='light']) .hero-scene .hs-clouds { opacity: 0.85; }
+  .star { fill: #dbe6ff; }
+  .shoot { opacity: 0; }
+
+  .aurora {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.45;
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  .aurora-a {
+    left: -10%;
+    top: 4%;
+    width: 70%;
+    height: 38%;
+    background: radial-gradient(closest-side, rgb(45 212 240 / 0.55), transparent);
+  }
+  .aurora-b {
+    right: -12%;
+    top: 14%;
+    width: 60%;
+    height: 34%;
+    background: radial-gradient(closest-side, rgb(124 92 255 / 0.5), transparent);
+  }
+
+  .hero-name {
+    color: var(--hs-name);
+    font-size: clamp(3.25rem, 11.5vw, 13.5rem);
+    text-shadow: 0 10px 60px var(--hs-name-glow);
+  }
+  .person-glow {
+    background: radial-gradient(closest-side, rgb(91 140 255 / 0.55), transparent);
+    filter: blur(20px);
+  }
+  .hero-fade {
+    background: linear-gradient(to bottom, transparent, var(--hs-fade));
+  }
+  .layer-person :global(img) {
+    -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent);
+    mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  }
+  /* Phones and tablets: the portrait stands above the copy instead of behind it, so no text crosses the face. */
+  @media (max-width: 1023px) {
+    .layer-person {
+      bottom: 33%;
+      width: min(74vw, 26rem);
+    }
+    .layer-name {
+      top: 11%;
+    }
+    .hero-fade {
+      height: 48%;
+      background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--hs-fade) 92%, transparent) 38%, var(--hs-fade));
+    }
+  }
+  @media (max-width: 639px) {
+    .hero-name {
+      font-size: clamp(3.25rem, 17vw, 5rem);
+    }
+    .hero-name .type-line {
+      text-wrap: balance;
+    }
+  }
+  .hero-layer[data-depth] {
+    will-change: translate;
+  }
+
+  /* Ambient life. Runs only without a reduced-motion preference, and pauses with the nav's motion toggle
+     (.motion-paused on <html>, WCAG 2.2.2). */
+  @media (prefers-reduced-motion: no-preference) {
+    .tw {
+      animation: twinkle 3.6s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .tw:nth-child(8n + 4) { animation-duration: 2.8s; animation-delay: -1.2s; }
+    .tw:nth-child(8n) { animation-duration: 4.6s; animation-delay: -2.4s; }
+    .tw:nth-child(12n) { animation-duration: 5.4s; animation-delay: -0.6s; }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; scale: 0.8; }
+      50% { opacity: 1; scale: 1.25; }
+    }
+    .shoot {
+      animation: shoot 9s ease-in infinite;
+    }
+    .shoot-2 {
+      animation-duration: 13s;
+      animation-delay: 5s;
+    }
+    @keyframes shoot {
+      0% { transform: translate(380px, 40px) rotate(18deg); opacity: 0; }
+      2% { opacity: 1; }
+      9% { transform: translate(980px, 235px) rotate(18deg); opacity: 0; }
+      100% { transform: translate(980px, 235px) rotate(18deg); opacity: 0; }
+    }
+    .aurora-a { animation: aurora-a 18s ease-in-out infinite alternate; }
+    .aurora-b { animation: aurora-b 23s ease-in-out infinite alternate; }
+    @keyframes aurora-a {
+      to { transform: translate(12%, 6%) rotate(8deg) scale(1.15); opacity: 0.7; }
+    }
+    @keyframes aurora-b {
+      to { transform: translate(-14%, -4%) rotate(-10deg) scale(1.1); opacity: 0.65; }
+    }
+    .cloud { animation: drift-cloud 80s linear infinite; }
+    .cloud-1 { animation-duration: 110s; animation-delay: -40s; }
+    .cloud-2 { animation-duration: 95s; animation-delay: -70s; }
+    .cloud-3 { animation-duration: 130s; animation-delay: -20s; }
+    .cloud-4 { animation-duration: 70s; animation-delay: -55s; }
+    @keyframes drift-cloud {
+      from { transform: translateX(-420px); }
+      to { transform: translateX(1900px); }
+    }
+    .hs-sun {
+      animation: sun 6s ease-in-out infinite alternate;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    @keyframes sun {
+      to { scale: 1.08; }
+    }
+    :global(.motion-paused) .ambient {
+      animation-play-state: paused;
+    }
+  }
+</style>
+
+<script>
+  // Pointer parallax. Eased in requestAnimationFrame and written straight to each layer's translate,
+  // so only those few elements restyle (no inherited custom properties invalidating the whole hero).
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const fine = matchMedia('(pointer: fine)');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  if (hero && fine.matches && !still.matches) {
+    const layers = [...hero.querySelectorAll<HTMLElement>('[data-depth]')].map((el) => {
+      const [dx, dy] = (el.dataset.depth ?? '0 0').split(' ').map(Number);
+      return { el, dx, dy, center: el.hasAttribute('data-center') };
+    });
+    let rect = hero.getBoundingClientRect();
+    new ResizeObserver(() => (rect = hero.getBoundingClientRect())).observe(hero);
+    addEventListener('scroll', () => (rect = hero.getBoundingClientRect()), { passive: true });
+    let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
+    const tick = () => {
+      x += (tx - x) * 0.08;
+      y += (ty - y) * 0.08;
+      for (const l of layers) {
+        const px = (x * l.dx).toFixed(2);
+        const py = (y * l.dy).toFixed(2);
+        l.el.style.translate = l.center ? `calc(-50% + ${px}px) ${py}px` : `${px}px ${py}px`;
+      }
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.001 ? requestAnimationFrame(tick) : 0;
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    hero.addEventListener('pointermove', (e) => {
+      tx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      ty = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      kick();
+    }, { passive: true });
+    hero.addEventListener('pointerleave', () => { tx = 0; ty = 0; kick(); });
+  }
+</script>

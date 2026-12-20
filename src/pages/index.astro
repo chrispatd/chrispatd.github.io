@@ -1,0 +1,369 @@
+---
+import Base from '../layouts/Base.astro';
+import HeroScene from '../components/HeroScene.astro';
+import CodeWall from '../components/CodeWall.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import TechIcon from '../components/TechIcon.astro';
+import OrgLogo from '../components/OrgLogo.astro';
+import Credentials from '../components/Credentials.astro';
+import { profile, mailto, metrics, projects, experience, skills } from '../data/profile';
+
+// Statement scene: each word lights up in turn while the section is pinned (max 32 words, see global.css).
+// Words in `accent` are set in the serif italic.
+const statement =
+  'Production systems, built and run end to end — from the database schema to the server they ship on. Kept fast, secure, and online for 200+ schools.';
+const accent = new Set(['end', 'to', 'fast,', 'secure,', 'online']);
+const words = statement.split(' ').map((w, i, all) => ({
+  w,
+  // "end to end" only, not the later "to the server"
+  serif: accent.has(w) && (w !== 'to' || (all[i - 1] === 'end' && all[i + 1] === 'end')) && (w !== 'end' || all[i + 1] === 'to' || all[i - 1] === 'to'),
+}));
+
+// Count-up targets; written out so Tailwind can see each class.
+const toClass: Record<number, string> = { 200: '[--to:200]', 100: '[--to:100]', 3: '[--to:3]' };
+
+const allSkills = skills.flatMap((s) => s.items);
+const half = Math.ceil(allSkills.length / 2);
+const rows = [allSkills.slice(0, half), allSkills.slice(half)];
+---
+
+<Base expect="hero">
+  <HeroScene />
+
+  <!-- Scene 1: pinned statement -->
+  <section class="pin-scene statement-scene" aria-labelledby="statement-label">
+    <div class="pin-stage grid place-items-center px-4 sm:px-6">
+      <div class="mx-auto w-full max-w-5xl py-24 text-center">
+        <p id="statement-label" class="kicker inline-flex items-center gap-3"><span class="h-px w-10 bg-[var(--accent-2)] opacity-60" aria-hidden="true"></span>the craft<span class="h-px w-10 bg-[var(--accent-2)] opacity-60" aria-hidden="true"></span></p>
+        <p class="statement mx-auto mt-8 max-w-[22ch] text-balance text-[clamp(2.1rem,5.4vw,4.6rem)] font-medium leading-[1.06] tracking-[-0.035em] sm:max-w-none">
+          {words.map(({ w, serif }) => <><span class:list={['w', serif && 'serif']}>{w}</span>{' '}</>)}
+        </p>
+        <p class="mt-10 font-mono text-xs uppercase tracking-[0.2em] text-[var(--muted)]">Laravel · PostgreSQL · AWS · Docker · Linux</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Metrics -->
+  <section aria-label="Highlights" class="mx-auto max-w-6xl px-4 sm:px-6">
+    <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {metrics.map((m) => (
+        <div data-reveal class="glass rounded-[22px] p-6">
+          <dt class="sr-only">{m.label}</dt>
+          <dd class="font-mono text-3xl font-medium tracking-tight text-[var(--ink)] sm:text-4xl lg:text-3xl">
+            <span class="sr-only">{m.value}</span>
+            <span aria-hidden="true">
+              {m.count ? (
+                <><span class={`count-anim ${toClass[m.count]}`}></span><span class="count-static">{m.count}</span>{m.suffix}</>
+              ) : (
+                m.value
+              )}
+            </span>
+          </dd>
+          <dd class="mt-2 text-sm text-[var(--muted)]" aria-hidden="true">{m.label}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  <CodeWall />
+
+  <!-- Tech stack: running rows, brand colours, pause control -->
+  <section class="marquee-section py-20" aria-labelledby="stack-marquee-title" data-marquee-section>
+    <div class="mx-auto mb-6 flex max-w-6xl items-end justify-between gap-4 px-4 sm:px-6">
+      <div>
+        <p class="kicker">// stack</p>
+        <h2 id="stack-marquee-title" class="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Tools I ship with</h2>
+      </div>
+      <button type="button" class="marquee-toggle glass rounded-full px-4 py-2 font-mono text-xs" data-marquee-toggle>Pause</button>
+    </div>
+    {rows.map((row, r) => (
+      <div class="marquee mt-2">
+        <div class:list={['marquee-track', r === 1 && 'reverse']}>
+          {[0, 1].map((copy) => (
+            <ul class="marquee-list" aria-hidden={copy === 1 ? 'true' : undefined} aria-label={copy === 0 ? `Tools, row ${r + 1}` : undefined}>
+              {row.map((s) => (
+                <li class="tech-chip glass flex items-center gap-2.5 rounded-full px-5 py-3 text-sm whitespace-nowrap"><TechIcon name={s} brand class="size-5" />{s}</li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+    ))}
+  </section>
+
+  <!-- Work: swipeable carousel (drag, swipe, buttons, markers) -->
+  <section id="work" class="mx-auto max-w-6xl scroll-mt-24 px-4 pt-8 sm:px-6" aria-labelledby="work-title">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <div data-reveal>
+        <p class="kicker">// selected work</p>
+        <h2 id="work-title" class="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Systems in production</h2>
+        <p class="mt-3 max-w-md text-[var(--muted)]">Client systems I build and run, plus a product of my own. Swipe, drag or use the arrows.</p>
+      </div>
+      <div class="flex gap-2" data-carousel-controls>
+        <button type="button" class="carousel-btn glass grid size-12 place-items-center rounded-full" data-direction="previous" aria-label="Previous project">
+          <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
+        <button type="button" class="carousel-btn glass grid size-12 place-items-center rounded-full" data-direction="next" aria-label="Next project">
+          <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="carousel mt-8" role="region" aria-roledescription="carousel" aria-labelledby="work-title" data-carousel>
+      <div class="carousel-track" role="group" aria-label="Projects" data-track data-cursor="Drag">
+        {projects.map((p, i) => (
+          <div role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${projects.length}`}>
+            <ProjectCard project={p} index={i} />
+          </div>
+        ))}
+      </div>
+      <p class="sr-only" role="status" aria-live="polite" data-status></p>
+      <nav class="-mt-2 flex justify-center gap-1" aria-label="Choose a project" data-markers>
+        {projects.map((p, i) => (
+          <button type="button" class="marker" aria-label={`Go to ${p.name}`} aria-current={i === 0 ? 'true' : 'false'}></button>
+        ))}
+      </nav>
+    </div>
+  </section>
+
+  <!-- Experience -->
+  <section id="experience" class="mx-auto mt-24 max-w-6xl scroll-mt-28 px-4 sm:px-6">
+    <p data-reveal class="kicker">// experience</p>
+    <h2 data-reveal class="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Where I work</h2>
+    <ol class="mt-12 space-y-5">
+      {experience.map((e) => (
+        <li data-reveal class="glass grid gap-5 rounded-[24px] p-6 sm:p-8 md:grid-cols-[auto_1fr] md:gap-8">
+          <OrgLogo src={e.logo} name={e.company} />
+          <div>
+            <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h3 class="text-xl font-semibold tracking-tight sm:text-2xl">{e.role}</h3>
+              <p class="font-mono text-sm text-[var(--accent-2)]">{e.period}</p>
+            </div>
+            <p class="mt-1 text-[var(--muted)]"><a href={e.url} class="link" rel="noopener" target="_blank">{e.company}</a> · {e.place}</p>
+            <ul class="mt-4 space-y-1.5 text-[var(--muted)]">
+              {e.points.map((pt) => <li class="relative pl-5 before:absolute before:left-0 before:top-[0.7em] before:h-px before:w-2.5 before:bg-[var(--accent)]">{pt}</li>)}
+            </ul>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <Credentials />
+
+  <!-- Contact -->
+  <section id="contact" class="mx-auto mt-32 max-w-6xl scroll-mt-28 px-4 sm:px-6">
+    <div data-reveal class="glass relative overflow-hidden rounded-[32px] px-6 py-16 sm:px-12 sm:py-24">
+      <div class="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-[radial-gradient(closest-side,var(--glow-a),transparent)]" aria-hidden="true"></div>
+      <p class="kicker">// contact</p>
+      <h2 class="mt-4 max-w-3xl text-[clamp(2.25rem,6vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.035em]">Have a system that needs to be <span class="text-gradient">faster, safer, or shipped?</span></h2>
+      <a href={mailto} class="link mt-8 inline-block break-all font-mono text-lg sm:text-2xl">{profile.email}</a>
+      <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[var(--muted)]">
+        <li><a class="link" href={profile.linkedin} rel="me noopener" target="_blank">LinkedIn</a></li>
+        <li><a class="link" href={profile.github} rel="me noopener" target="_blank">GitHub</a></li>
+        <li><a class="link" href={profile.cv} data-cv-open>CV (PDF)</a></li>
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Typed hero: first the shell command, then the name, once the portrait is on screen. Retyped each
+  // time the hero comes back into view. The full text stays laid out and the untyped rest is only
+  // visibility:hidden, so nothing ever shifts. textContent/createElement only (Trusted Types safe).
+  const root = document.documentElement;
+  const h1 = document.querySelector<HTMLElement>('[data-type]');
+  const cmd = document.querySelector<HTMLElement>('[data-cmd]');
+  if (h1) {
+    const caret = h1.querySelector<HTMLElement>('.caret')!;
+    const dot = h1.querySelector<HTMLElement>('.tt-dot');
+    const split = (el: HTMLElement) => {
+      const text = el.textContent ?? '';
+      const done = document.createElement('span');
+      const rest = document.createElement('span');
+      rest.className = 'type-rest';
+      rest.textContent = text;
+      el.textContent = '';
+      el.append(done, rest);
+      return { done, rest, text };
+    };
+    type Unit = ReturnType<typeof split>;
+    const name = [...h1.querySelectorAll<HTMLElement>('.tt')].map(split);
+    const command = cmd ? [split(cmd)] : [];
+    const show = (units: Unit[], full: boolean) =>
+      units.forEach((u) => { u.done.textContent = full ? u.text : ''; u.rest.textContent = full ? '' : u.text; });
+    const finish = () => {
+      show(command, true);
+      show(name, true);
+      dot?.classList.remove('type-rest');
+      if (dot) dot.after(caret);
+      h1.classList.add('typing', 'typed-done');
+    };
+    const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let run = 0;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const type = async (units: Unit[], id: number, base: number, home: HTMLElement) => {
+      for (const u of units) {
+        for (let i = 1; i <= u.text.length; i++) {
+          if (id !== run || root.classList.contains('vt-arrive')) return false;
+          u.done.textContent = u.text.slice(0, i);
+          u.rest.textContent = u.text.slice(i);
+          u.rest.before(caret);
+          await wait(base + Math.random() * base * 0.8);
+        }
+        await wait(base * 2.2);
+      }
+      home.append(caret);
+      return true;
+    };
+    const play = async (withCommand: boolean) => {
+      const id = ++run;
+      h1.classList.remove('typed-done');
+      h1.classList.add('typing');
+      dot?.classList.add('type-rest');
+      if (withCommand) show(command, false);
+      show(name, false);
+      if (withCommand && cmd) {
+        await wait(350);
+        if (!(await type(command, id, 85, cmd))) return id === run && finish();
+        await wait(380);
+      }
+      if (!(await type(name, id, 120, h1.querySelector('.type-line')!))) return id === run && finish();
+      if (id === run) finish();
+    };
+
+    if (!motion || root.classList.contains('vt-arrive')) {
+      finish();
+    } else {
+      // Start when the portrait has painted (or after 1.2 s at most), so the typing is actually seen.
+      const photo = document.querySelector<HTMLImageElement>('[data-hero-photo]');
+      const ready = photo && !photo.complete ? Promise.race([photo.decode().catch(() => {}), wait(1200)]) : Promise.resolve();
+      show(name, false);
+      show(command, false);
+      dot?.classList.add('type-rest');
+      h1.classList.add('typing');
+      ready.then(() => play(true));
+      // Retype the name whenever the hero scrolls back into view.
+      const hero = document.querySelector('[data-hero]');
+      let away = false;
+      if (hero) new IntersectionObserver(([e]) => {
+        if (e.intersectionRatio === 0) away = true;
+        else if (away && e.intersectionRatio > 0.55) { away = false; play(false); }
+      }, { threshold: [0, 0.55] }).observe(hero);
+    }
+  }
+
+  // Marquee pause control (WCAG 2.2.2). The label switches between Pause and Play; no aria-pressed.
+  const marquee = document.querySelector<HTMLElement>('[data-marquee-section]');
+  const toggle = marquee?.querySelector<HTMLButtonElement>('[data-marquee-toggle]');
+  toggle?.addEventListener('click', () => {
+    const paused = marquee!.classList.toggle('marquee-paused');
+    toggle.textContent = paused ? 'Play' : 'Pause';
+  });
+
+  // Projects carousel: native scroll-snap track; this wires the buttons, markers, status and mouse drag.
+  const carousel = document.querySelector<HTMLElement>('[data-carousel]');
+  const track = carousel?.querySelector<HTMLElement>('[data-track]');
+  if (carousel && track) {
+    const slides = [...track.children] as HTMLElement[];
+    const markers = [...carousel.querySelectorAll<HTMLButtonElement>('[data-markers] button')];
+    const status = carousel.querySelector<HTMLElement>('[data-status]');
+    const prev = document.querySelector<HTMLButtonElement>('[data-direction="previous"]');
+    const next = document.querySelector<HTMLButtonElement>('[data-direction="next"]');
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let pending: number | null = null;
+    let settled = 0;
+    let shown = 0;
+
+    const start = () => parseFloat(getComputedStyle(track).scrollPaddingInlineStart) || 0;
+    const offsetOf = (i: number) => slides[i].offsetLeft - track.offsetLeft - start();
+    const maxScroll = () => track.scrollWidth - track.clientWidth;
+    // Where a slide actually comes to rest: slides near the end cannot reach the start edge, so clamp.
+    const restOf = (i: number) => Math.max(0, Math.min(offsetOf(i), maxScroll()));
+    const nearest = () => {
+      const x = track.scrollLeft;
+      let best = 0;
+      slides.forEach((_, i) => { if (Math.abs(restOf(i) - x) < Math.abs(restOf(best) - x)) best = i; });
+      // Several end slides can share the max position; at the very end prefer the last one,
+      // unless the user explicitly asked for one of those slides (handled in settle()).
+      if (x >= maxScroll() - 2) best = slides.length - 1;
+      return best;
+    };
+    const mark = (i: number) => {
+      if (i === shown) return;
+      shown = i;
+      markers.forEach((m, j) => m.setAttribute('aria-current', String(j === i)));
+    };
+    const go = (i: number) => {
+      const target = Math.max(0, Math.min(slides.length - 1, i));
+      pending = target;
+      mark(target);
+      const left = restOf(target);
+      // Already there (e.g. two slides share the end position): no scroll, so no scrollend; settle now.
+      if (Math.abs(left - track.scrollLeft) < 2) { settle(); return; }
+      track.scrollTo({ left, behavior: still.matches ? 'instant' : 'smooth' });
+    };
+    function settle() {
+      // Keep an explicit target if the track rests where that slide rests (shared end positions).
+      const i = pending !== null && Math.abs(restOf(pending) - track.scrollLeft) <= 12 ? pending : nearest();
+      pending = null;
+      mark(i);
+      const atStart = i === 0;
+      const atEnd = i === slides.length - 1;
+      // Keep focus on a usable control when one end disables its button.
+      if (atStart && document.activeElement === prev) next?.focus();
+      if (atEnd && document.activeElement === next) prev?.focus();
+      if (prev) prev.disabled = atStart;
+      if (next) next.disabled = atEnd;
+      if (i !== settled && status) status.textContent = `Project ${i + 1} of ${slides.length}: ${markers[i]?.getAttribute('aria-label')?.replace('Go to ', '') ?? ''}`;
+      settled = i;
+    }
+
+    prev?.addEventListener('click', () => go((pending ?? settled) - 1));
+    next?.addEventListener('click', () => go((pending ?? settled) + 1));
+    markers.forEach((m, i) => m.addEventListener('click', () => go(i)));
+
+    let frame = 0;
+    track.addEventListener('scroll', () => {
+      if (pending !== null || frame) return;
+      frame = requestAnimationFrame(() => { frame = 0; mark(nearest()); });
+    }, { passive: true });
+    if ('onscrollend' in window) {
+      track.addEventListener('scrollend', settle);
+    } else {
+      let t = 0;
+      track.addEventListener('scroll', () => { clearTimeout(t); t = window.setTimeout(settle, 120); }, { passive: true });
+    }
+    settle();
+
+    // Mouse drag (touch and trackpads already scroll natively).
+    let dragging = false, moved = false, x0 = 0, s0 = 0;
+    track.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      dragging = true; moved = false; x0 = e.clientX; s0 = track.scrollLeft;
+    });
+    addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - x0;
+      if (!moved && Math.abs(dx) > 6) { moved = true; track.classList.add('is-dragging'); }
+      if (moved) track.scrollLeft = s0 - dx;
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved) return;
+      // The click that trails this pointerup is swallowed below; clear the flag right after it,
+      // even if the pointer was released outside the track and that click never reaches it.
+      setTimeout(() => { moved = false; }, 0);
+      // Hand back to snapping from where the drag stopped, then snap to the nearest slide.
+      const i = nearest();
+      track.classList.remove('is-dragging');
+      go(i);
+    };
+    addEventListener('pointerup', end);
+    addEventListener('pointercancel', end);
+    // A drag must not also open the card it started on.
+    track.addEventListener('click', (e) => { if (moved && e.detail !== 0) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    track.addEventListener('dragstart', (e) => e.preventDefault());
+  }
+</script>

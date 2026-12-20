@@ -1,0 +1,793 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+@import '@fontsource/instrument-serif/latin-400.css';
+@import '@fontsource/instrument-serif/latin-400-italic.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, Menlo, monospace;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+}
+
+/* Deep navy, business-first, with an electric blue and a cyan "terminal" accent. */
+:root,
+:root[data-theme='dark'] {
+  --bg: #050b1a;
+  --surface: #0b1631;
+  --ink: #e8eefb;
+  --muted: #8d9cbb;
+  --line: rgb(148 170 220 / 0.14);
+  --accent: #5b8cff;
+  --accent-2: #2dd4f0;
+  --gold: #f2c46d;
+  --grid: rgb(120 150 220 / 0.07);
+  --glass-tint: rgb(13 26 58 / 0.55);
+  --glass-edge: rgb(150 180 255 / 0.16);
+  --glass-shade: rgb(0 0 0 / 0.45);
+  --glow-a: rgb(59 107 255 / 0.35);
+  --glow-b: rgb(45 212 240 / 0.16);
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #f3f6fc;
+  --surface: #ffffff;
+  --ink: #0b1630;
+  --muted: #4a5878;
+  --line: rgb(11 22 48 / 0.12);
+  --accent: #1d4ed8;
+  --accent-2: #0e7490;
+  --gold: #a16207;
+  --grid: rgb(11 22 48 / 0.06);
+  --glass-tint: rgb(255 255 255 / 0.6);
+  --glass-edge: rgb(255 255 255 / 0.85);
+  --glass-shade: rgb(11 22 48 / 0.08);
+  --glow-a: rgb(59 107 255 / 0.22);
+  --glow-b: rgb(8 145 178 / 0.14);
+  color-scheme: light;
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* No body background: the fixed backdrop layers at z-index -1 must stay visible above the canvas. */
+body {
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Blueprint grid plus two soft glows behind everything. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(46rem 34rem at 82% -8%, var(--glow-a), transparent 70%),
+    radial-gradient(36rem 30rem at -8% 40%, var(--glow-b), transparent 70%);
+}
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 56px 56px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 75%);
+}
+
+/* Pointer light: a soft glow plus brighter grid lines that follow the cursor (fine pointers only, see Cursor.astro).
+   Both are fixed-size layers moved with translate, so a pointer move only recomposites them instead of
+   repainting a full-viewport gradient. The grid's background-position keeps its lines on the page grid. */
+.pointer-glow,
+.pointer-grid {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  pointer-events: none;
+  display: none;
+  will-change: translate;
+  translate: -9999px -9999px;
+}
+.has-cursor .pointer-glow,
+.has-cursor .pointer-grid {
+  display: block;
+}
+.pointer-glow {
+  width: 1120px;
+  height: 1120px;
+  margin: -560px 0 0 -560px;
+  background: radial-gradient(closest-side, rgb(91 140 255 / 0.16), transparent);
+}
+.pointer-grid {
+  width: 440px;
+  height: 440px;
+  margin: -220px 0 0 -220px;
+  background:
+    linear-gradient(rgb(110 160 255 / 0.4) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(110 160 255 / 0.4) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(closest-side, #000, transparent);
+  mask-image: radial-gradient(closest-side, #000, transparent);
+}
+
+/* Custom cursor: a dot that tracks exactly and a ring that trails it. */
+.cursor {
+  display: none;
+}
+.has-cursor,
+.has-cursor * {
+  cursor: none !important;
+}
+/* Open dialogs are in the top layer, above the custom cursor: keep the system cursor there. */
+.has-cursor dialog[open],
+.has-cursor dialog[open] * {
+  cursor: auto !important;
+}
+.has-cursor dialog[open] :is(a, button) {
+  cursor: pointer !important;
+}
+.has-cursor .cursor {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+}
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  border-radius: 999px;
+  will-change: translate;
+}
+.cursor-dot {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: var(--accent-2);
+  box-shadow: 0 0 12px var(--accent-2);
+}
+.cursor-ring {
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid color-mix(in oklab, var(--ink) 55%, transparent);
+  transition: width 0.25s, height 0.25s, margin 0.25s, background-color 0.25s, border-color 0.25s, scale 0.15s;
+}
+.cursor-label {
+  font: 600 11px/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.cursor.is-link .cursor-ring {
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
+  border-color: var(--accent);
+  background: rgb(91 140 255 / 0.14);
+}
+.cursor.has-label .cursor-ring {
+  width: 78px;
+  height: 78px;
+  margin: -39px 0 0 -39px;
+  border-color: transparent;
+  background: var(--accent);
+}
+.cursor.has-label .cursor-label {
+  opacity: 1;
+}
+.cursor.has-label .cursor-dot,
+.cursor.is-hidden .cursor-dot,
+.cursor.is-hidden .cursor-ring {
+  opacity: 0;
+}
+.cursor.is-down .cursor-ring {
+  scale: 0.85;
+}
+
+.glass {
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-edge),
+    inset 0 -8px 24px -12px var(--glass-shade),
+    0 18px 40px -20px rgb(0 0 0 / 0.5);
+}
+
+.refract .glass-refract {
+  backdrop-filter: url(#liquid) blur(6px) saturate(160%);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Editorial accent: serif italic, slightly larger to sit on the sans baseline. */
+.font-serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.statement .serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.12em;
+  letter-spacing: -0.01em;
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--accent-2);
+}
+
+/* Gradient text; the bottom padding keeps descenders (the y in Hendry) from being clipped by background-clip. */
+.text-gradient {
+  background: linear-gradient(100deg, var(--ink) 20%, var(--accent) 60%, var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.12em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.link {
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s;
+}
+.link:hover {
+  text-decoration-color: var(--accent);
+}
+
+.btn-primary {
+  /* Both gradient stops keep white text above 4.5:1. */
+  background: linear-gradient(180deg, #3563e9, #2450d0);
+  color: #fff;
+  box-shadow: 0 10px 30px -10px var(--accent), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  transition: filter 0.2s, scale 0.15s;
+}
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+.btn-primary:active {
+  scale: 0.97;
+}
+
+/* Typed name: layout space is kept (no shift) while the script types it in. */
+.type-line {
+  display: block;
+  min-height: 1lh;
+}
+.caret {
+  display: inline-block;
+  width: 0.06em;
+  height: 0.78em;
+  margin-left: 0.05em;
+  translate: 0 0.04em;
+  /* Net zero advance, so moving the caret through the text never shifts a glyph. */
+  margin-right: -0.11em;
+  background: var(--accent-2);
+  border-radius: 2px;
+  vertical-align: baseline;
+  box-shadow: 0 0 18px var(--accent-2);
+}
+.type-rest {
+  visibility: hidden;
+}
+
+/* Syntax colours for the code windows. */
+.tok-k { color: #c792ea; }
+.tok-t { color: #82aaff; }
+.tok-f { color: #7fdbca; }
+.tok-s { color: #f2c46d; }
+.tok-v { color: #f78c6c; }
+.tok-c { color: #6b7a99; font-style: italic; }
+:root[data-theme='light'] .tok-k { color: #7c3aed; }
+:root[data-theme='light'] .tok-t { color: #1d4ed8; }
+:root[data-theme='light'] .tok-f { color: #0f766e; }
+:root[data-theme='light'] .tok-s { color: #a16207; }
+:root[data-theme='light'] .tok-v { color: #c2410c; }
+:root[data-theme='light'] .tok-c { color: #5b6680; }
+:root[data-theme='light'] .tok-n { color: #c2410c; }
+:root[data-theme='light'] :is(.tok-add, .tok-ok) { color: #15803d; }
+:root[data-theme='light'] .tok-del { color: #b91c1c; }
+:root[data-theme='light'] .tag-security { color: #b42318; }
+:root[data-theme='light'] .tag-performance { color: #8a5a00; }
+
+/* Count-up metrics: registered so the integer can be interpolated by a scroll timeline. */
+@property --n {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+.count-anim {
+  display: none;
+}
+
+/* Tech marquee: runs on its own, pauses on hover, focus or the Pause button. Static and wrapped for reduced motion. */
+/* Nav motion toggle: shows Pause or Play; hidden when the OS already asks for reduced motion. */
+.motion-toggle .icon-play,
+.motion-paused .motion-toggle .icon-pause {
+  display: none;
+}
+.motion-paused .motion-toggle .icon-play {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-toggle {
+    display: none;
+  }
+}
+
+.marquee {
+  overflow: clip;
+  padding-block: 0.6rem;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+}
+.marquee-list {
+  display: flex;
+  gap: 0.75rem;
+  padding-inline-end: 0.75rem;
+}
+.tech-chip {
+  transition: scale 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s, background-color 0.2s;
+}
+.tech-chip:hover {
+  scale: 1.12;
+  border-color: color-mix(in oklab, var(--accent) 60%, transparent);
+  background: color-mix(in oklab, var(--accent) 14%, var(--glass-tint));
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .marquee-track,
+  .marquee-list {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .marquee-list[aria-hidden='true'],
+  .marquee-toggle {
+    display: none;
+  }
+}
+
+/* Projects carousel: native horizontal scrolling with snap; buttons, markers and drag are added by script. */
+.carousel-track {
+  display: flex;
+  gap: 1.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  margin-inline: calc(50% - 50vw);
+  padding: 1rem max(1rem, calc(50vw - 36rem + 1.5rem)) 2rem;
+  scroll-padding-inline: max(1rem, calc(50vw - 36rem + 1.5rem));
+  touch-action: pan-x pan-y;
+}
+.carousel-track::-webkit-scrollbar {
+  display: none;
+}
+.carousel-track > * {
+  flex: 0 0 min(86vw, 34rem);
+  scroll-snap-align: start;
+}
+.carousel-track.is-dragging {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  user-select: none;
+}
+.carousel-btn {
+  touch-action: manipulation;
+  transition: background-color 0.2s, scale 0.15s, opacity 0.2s;
+}
+.carousel-btn:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+}
+.carousel-btn:active:not(:disabled) {
+  scale: 0.94;
+}
+.carousel-btn:disabled {
+  opacity: 0.35;
+}
+.marker {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  touch-action: manipulation;
+}
+.marker::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--muted);
+  transition: width 0.25s, background-color 0.25s;
+}
+.marker[aria-current='true']::before {
+  width: 26px;
+  background: var(--accent);
+}
+
+/* Motion: entrance on load, scroll-driven scenes, cross-page transitions. None of it runs for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root) {
+    animation: 0.22s ease-in both vt-out;
+  }
+  ::view-transition-new(root) {
+    animation: 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both vt-in;
+  }
+  @keyframes vt-out {
+    to { opacity: 0; transform: translateY(-6px); }
+  }
+  @keyframes vt-in {
+    from { opacity: 0; transform: translateY(10px); }
+  }
+
+  .carousel-track {
+    scroll-behavior: smooth;
+  }
+
+  .enter {
+    animation: enter 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .enter-solid {
+    animation: enter-solid 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+  @keyframes enter {
+    from { opacity: 0; transform: translateY(18px); }
+  }
+  @keyframes enter-solid {
+    from { transform: translateY(24px) scale(0.985); }
+  }
+  .vt-arrive .enter,
+  .vt-arrive .enter-solid {
+    animation: none;
+  }
+
+  /* Hidden until typed; the timed reveal is a safety net if the script never runs. */
+  .js [data-type] .type-line {
+    visibility: hidden;
+    animation: unhide 0s 4s forwards;
+  }
+  .js [data-type].typing .type-line {
+    visibility: visible;
+    animation: none;
+  }
+  @keyframes unhide {
+    to { visibility: visible; }
+  }
+  .caret {
+    animation: blink 1s steps(1) infinite;
+  }
+  .typed-done .caret {
+    animation: blink 1s steps(1) 3, caret-out 0.4s 3s forwards;
+  }
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+  @keyframes caret-out {
+    to { opacity: 0; }
+  }
+
+  .marquee-track {
+    animation: marquee 60s linear infinite;
+  }
+  .marquee-track.reverse {
+    animation-direction: reverse;
+  }
+  .marquee:hover .marquee-track,
+  .marquee:focus-within .marquee-track,
+  .marquee-paused .marquee-track,
+  .motion-paused .marquee-track {
+    animation-play-state: paused;
+  }
+  @keyframes marquee {
+    to { translate: -50% 0; }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 60;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transform-origin: 0 50%;
+      animation: grow-progress auto linear;
+      animation-timeline: scroll(root);
+    }
+    @keyframes grow-progress {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    .nav-pill {
+      animation: nav-settle auto linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 180px;
+    }
+    @keyframes nav-settle {
+      to { scale: 0.96; }
+    }
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    [data-reveal] {
+      animation: reveal auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    @keyframes reveal {
+      from { opacity: 0; translate: 0 56px; scale: 0.96; }
+    }
+
+    /* Hero depth on scroll: far layers barely move, the name sinks behind the hills, the copy lifts away.
+       Uses transform, so it stacks with the pointer parallax (translate) in HeroScene.astro. */
+    .hero {
+      view-timeline: --hero;
+    }
+    .hero-scene :is(.layer-sky, .layer-far, .layer-name, .layer-mid, .layer-person, .layer-near, .hero-ui) {
+      animation: auto linear both;
+      animation-timeline: --hero;
+      animation-range: exit;
+    }
+    .hero-scene .layer-sky { animation-name: hero-sky; }
+    .hero-scene .layer-far { animation-name: hero-far; }
+    .hero-scene .layer-name { animation-name: hero-name; }
+    .hero-scene .layer-mid { animation-name: hero-mid; }
+    .hero-scene .layer-person { animation-name: hero-person; }
+    .hero-scene .layer-near { animation-name: hero-near; }
+    .hero-scene .hero-ui { animation-name: hero-ui; }
+    @keyframes hero-sky { to { transform: translateY(35%); } }
+    @keyframes hero-far { to { transform: translateY(28%); } }
+    @keyframes hero-name { to { transform: translateY(60%) scale(0.92); opacity: 0.2; } }
+    @keyframes hero-mid { to { transform: translateY(16%); } }
+    @keyframes hero-person { to { transform: translateY(10%) scale(0.96); } }
+    @keyframes hero-near { to { transform: translateY(4%); } }
+    @keyframes hero-ui { to { transform: translateY(-30%); opacity: 0; } }
+
+    /* Pinned scenes: a tall section with a sticky stage; children animate across the section's scroll. */
+    .pin-scene {
+      view-timeline: --scene;
+    }
+    .statement-scene { height: 320vh; }
+    .statement-scene .pin-stage {
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+    }
+
+    /* Scene 1: statement lights up word by word. */
+    .statement .w {
+      color: color-mix(in oklab, var(--ink) 18%, transparent);
+      animation: word-on auto linear both;
+      animation-timeline: --scene;
+    }
+    @keyframes word-on {
+      to { color: var(--ink); }
+    }
+    .statement .w.serif {
+      animation-name: word-on-hl;
+    }
+    @keyframes word-on-hl {
+      to { color: var(--accent-2); }
+    }
+    .statement .w:nth-child(1) { animation-range: contain 0% contain 8%; }
+    .statement .w:nth-child(2) { animation-range: contain 3% contain 11%; }
+    .statement .w:nth-child(3) { animation-range: contain 6% contain 14%; }
+    .statement .w:nth-child(4) { animation-range: contain 9% contain 17%; }
+    .statement .w:nth-child(5) { animation-range: contain 12% contain 20%; }
+    .statement .w:nth-child(6) { animation-range: contain 15% contain 23%; }
+    .statement .w:nth-child(7) { animation-range: contain 18% contain 26%; }
+    .statement .w:nth-child(8) { animation-range: contain 21% contain 29%; }
+    .statement .w:nth-child(9) { animation-range: contain 24% contain 32%; }
+    .statement .w:nth-child(10) { animation-range: contain 27% contain 35%; }
+    .statement .w:nth-child(11) { animation-range: contain 30% contain 38%; }
+    .statement .w:nth-child(12) { animation-range: contain 33% contain 41%; }
+    .statement .w:nth-child(13) { animation-range: contain 36% contain 44%; }
+    .statement .w:nth-child(14) { animation-range: contain 39% contain 47%; }
+    .statement .w:nth-child(15) { animation-range: contain 42% contain 50%; }
+    .statement .w:nth-child(16) { animation-range: contain 45% contain 53%; }
+    .statement .w:nth-child(17) { animation-range: contain 48% contain 56%; }
+    .statement .w:nth-child(18) { animation-range: contain 51% contain 59%; }
+    .statement .w:nth-child(19) { animation-range: contain 54% contain 62%; }
+    .statement .w:nth-child(20) { animation-range: contain 57% contain 65%; }
+    .statement .w:nth-child(21) { animation-range: contain 60% contain 68%; }
+    .statement .w:nth-child(22) { animation-range: contain 63% contain 71%; }
+    .statement .w:nth-child(23) { animation-range: contain 66% contain 74%; }
+    .statement .w:nth-child(24) { animation-range: contain 69% contain 77%; }
+    .statement .w:nth-child(25) { animation-range: contain 72% contain 80%; }
+    .statement .w:nth-child(26) { animation-range: contain 75% contain 83%; }
+    .statement .w:nth-child(27) { animation-range: contain 78% contain 86%; }
+    .statement .w:nth-child(28) { animation-range: contain 81% contain 89%; }
+    .statement .w:nth-child(29) { animation-range: contain 84% contain 92%; }
+    .statement .w:nth-child(30) { animation-range: contain 87% contain 95%; }
+    .statement .w:nth-child(31) { animation-range: contain 90% contain 98%; }
+    .statement .w:nth-child(32) { animation-range: contain 93% contain 101%; }
+
+    /* Scene 2: the code wall assembles. Windows fly in from all sides while the section is pinned (wide screens). */
+    /* Pinned only where the assembled wall fits in one screen; shorter screens scroll it normally. */
+    @media (min-width: 1100px) and (min-height: 820px) {
+      .code-scene { height: 300vh; }
+      .code-scene .pin-stage {
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        padding-top: 5.5rem;
+        padding-bottom: 1.5rem;
+      }
+      /* Keyboard focus inside the wall shows it assembled (focus can't scroll a sticky stage forward). */
+      .code-scene:focus-within :is(.code-window, .scene-title) {
+        animation: none;
+      }
+      .code-scene .scene-title {
+        animation: title-settle auto linear both;
+        animation-timeline: --scene;
+        animation-range: contain 0% contain 30%;
+      }
+      @keyframes title-settle {
+        from { scale: 1.35; translate: 0 18vh; }
+      }
+      .code-scene .code-window {
+        animation: win-in auto linear both;
+        animation-timeline: --scene;
+      }
+      @keyframes win-in {
+        from {
+          transform: perspective(1400px) translate(var(--fx, 0), var(--fy, 40vh)) rotateX(var(--rx, 0deg)) rotate(var(--fr, 0deg)) scale(0.55);
+          opacity: 0;
+        }
+        45% { opacity: 1; }
+      }
+      .code-scene .area-main { --fy: 45vh; --rx: 40deg; animation-range: contain 0% contain 38%; }
+      .code-scene .area-a { --fx: -45vw; --fy: -20vh; --fr: -12deg; animation-range: contain 6% contain 42%; }
+      .code-scene .area-b { --fx: -50vw; --fy: 10vh; --fr: 9deg; animation-range: contain 10% contain 46%; }
+      .code-scene .area-c { --fx: 45vw; --fy: -22vh; --fr: 12deg; animation-range: contain 8% contain 44%; }
+      .code-scene .area-d { --fx: 50vw; --fy: 8vh; --fr: -9deg; animation-range: contain 12% contain 48%; }
+      .code-scene .area-e { --fx: -30vw; --fy: 50vh; --fr: -8deg; animation-range: contain 16% contain 52%; }
+      .code-scene .area-f { --fx: -10vw; --fy: 60vh; --fr: 6deg; animation-range: contain 20% contain 55%; }
+      .code-scene .area-g { --fx: 10vw; --fy: 60vh; --fr: -6deg; animation-range: contain 22% contain 57%; }
+      .code-scene .area-h { --fx: 30vw; --fy: 50vh; --fr: 8deg; animation-range: contain 18% contain 54%; }
+    }
+
+    /* Metrics count up as they scroll in. */
+    .count-anim {
+      display: inline;
+      animation: count-up auto ease-out both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
+      counter-reset: n var(--n);
+    }
+    .count-anim::before {
+      content: counter(n);
+    }
+    .count-static {
+      display: none;
+    }
+    @keyframes count-up {
+      from { --n: 0; }
+      to { --n: var(--to); }
+    }
+
+    /* Carousel slides ease in and out at the scroller's edges. */
+    .carousel-track > * {
+      animation:
+        slide-in auto linear backwards,
+        slide-out auto linear forwards;
+      /* inset 0: measure against the visible edges, not the scroll-padding */
+      animation-timeline: view(inline 0px);
+      animation-range: entry, exit;
+    }
+    @keyframes slide-in {
+      from { opacity: 0.35; scale: 0.92; }
+    }
+    @keyframes slide-out {
+      to { opacity: 0.35; scale: 0.92; }
+    }
+
+    /* Project screenshots settle from a zoom (block axis; inactive inside the horizontal carousel). */
+    .shot-zoom {
+      animation: shot-in auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    @keyframes shot-in {
+      from { transform: scale(1.14); }
+    }
+  }
+
+  @supports not ((animation-timeline: view()) and (animation-range: entry)) {
+    .js [data-reveal] {
+      opacity: 0;
+      transform: translateY(32px);
+      transition:
+        opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+        transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition-delay: var(--d, 0ms);
+    }
+    .js [data-reveal].is-in {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  ::view-transition-group(vt-shot),
+  ::view-transition-group(vt-title) {
+    animation-duration: 0.55s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  ::view-transition-old(vt-shot),
+  ::view-transition-new(vt-shot) {
+    height: 100%;
+    object-fit: cover;
+    object-position: left top;
+  }
+  ::view-transition-old(vt-title),
+  ::view-transition-new(vt-title) {
+    width: auto;
+    height: 100%;
+    object-fit: none;
+    object-position: left center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}

@@ -1,0 +1,82 @@
+---
+// Custom cursor and pointer light. Only for fine pointers (mouse, trackpad) and only when the user
+// has not asked for reduced motion; everyone else keeps the system cursor. Purely decorative.
+---
+
+<div class="pointer-fx" aria-hidden="true">
+  <div class="pointer-glow" data-pointer-glow></div>
+  <div class="pointer-grid" data-pointer-grid></div>
+</div>
+<div class="cursor" data-cursor-root aria-hidden="true">
+  <div class="cursor-ring" data-cursor-ring><span class="cursor-label" data-cursor-label></span></div>
+  <div class="cursor-dot" data-cursor-dot></div>
+</div>
+
+<script>
+  const root = document.documentElement;
+  const fine = matchMedia('(pointer: fine) and (hover: hover)');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const cursor = document.querySelector<HTMLElement>('[data-cursor-root]');
+  const ring = document.querySelector<HTMLElement>('[data-cursor-ring]');
+  const dot = document.querySelector<HTMLElement>('[data-cursor-dot]');
+  const label = document.querySelector<HTMLElement>('[data-cursor-label]');
+  const glow = document.querySelector<HTMLElement>('[data-pointer-glow]');
+  const grid = document.querySelector<HTMLElement>('[data-pointer-grid]');
+
+  if (cursor && ring && dot && label && glow && grid && fine.matches && !still.matches) {
+    let x = -100, y = -100, rx = -100, ry = -100, raf = 0, seen = false, dirty = false;
+    const CELL = 56; // must match the grid size in global.css
+    const HALF = 220; // half of .pointer-grid's size
+
+    const syncDialog = () => root.classList.toggle('has-cursor', seen && !document.querySelector('dialog[open]'));
+    const watch = new MutationObserver(syncDialog);
+    document.querySelectorAll('dialog').forEach((d) => watch.observe(d, { attributes: true, attributeFilter: ['open'] }));
+
+    // One write per frame: dot, light layers and the trailing ring.
+    const tick = () => {
+      if (dirty) {
+        dirty = false;
+        dot.style.translate = `${x}px ${y}px`;
+        glow.style.translate = `${x}px ${y}px`;
+        grid.style.translate = `${x}px ${y}px`;
+        // Shift the pattern opposite to the layer so its lines stay on the page grid.
+        grid.style.backgroundPosition = `${-((x - HALF) % CELL)}px ${-((y - HALF) % CELL)}px`;
+      }
+      rx += (x - rx) * 0.2;
+      ry += (y - ry) * 0.2;
+      ring.style.translate = `${rx.toFixed(1)}px ${ry.toFixed(1)}px`;
+      raf = dirty || Math.abs(x - rx) + Math.abs(y - ry) > 0.3 ? requestAnimationFrame(tick) : 0;
+    };
+
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      x = e.clientX;
+      y = e.clientY;
+      if (!seen) {
+        // First move: switch over from the system cursor (unless a dialog is open) and place the ring without a fly-in.
+        seen = true;
+        rx = x;
+        ry = y;
+        syncDialog();
+      }
+      dirty = true;
+      cursor.classList.remove('is-hidden');
+      if (!raf) raf = requestAnimationFrame(tick);
+    }, { passive: true });
+
+    // Grow over anything clickable; show a word where an element asks for one (data-cursor="Drag").
+    addEventListener('pointerover', (e) => {
+      const t = e.target as Element;
+      const labelled = t.closest<HTMLElement>('[data-cursor]');
+      const link = t.closest('a, button, [role="button"], label, summary');
+      const text = labelled?.dataset.cursor ?? '';
+      label.textContent = text;
+      cursor.classList.toggle('has-label', !!text);
+      cursor.classList.toggle('is-link', !text && !!link);
+    });
+
+    addEventListener('pointerdown', () => cursor.classList.add('is-down'));
+    addEventListener('pointerup', () => cursor.classList.remove('is-down'));
+    document.addEventListener('pointerleave', () => cursor.classList.add('is-hidden'));
+  }
+</script>

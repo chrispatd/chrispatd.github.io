@@ -1,0 +1,41 @@
+---
+import { Picture } from 'astro:assets';
+import type { Project } from '../data/profile';
+import SecurityVisual from './SecurityVisual.astro';
+
+interface Props {
+  project: Project;
+  index: number;
+}
+const { project, index } = Astro.props;
+const shot = project.shots[0];
+---
+
+<article class="group relative flex h-full flex-col" data-cursor="View">
+  <a href={`/work/${project.slug}/`} class="glass block overflow-hidden rounded-[22px] p-1.5" aria-label={`${project.name} case study`} data-vt-slug={project.slug} data-vt-part="shot">
+    {shot ? (
+      <Picture
+      src={shot.src}
+      alt={shot.alt}
+      formats={['avif', 'webp']} fallbackFormat="webp"
+      widths={[480, 800, 1200]}
+      sizes="(min-width: 1024px) 560px, 100vw"
+      class="shot-zoom aspect-[16/10] w-full rounded-[16px] object-cover object-left-top transition-[scale] duration-500 motion-safe:group-hover:scale-[1.015]"
+      loading="lazy"
+    />
+    ) : (
+      <SecurityVisual class="aspect-[16/10] rounded-[16px]" />
+    )}
+  </a>
+  <div class="mt-5 flex items-baseline justify-between gap-4">
+    <p class="eyebrow">{String(index + 1).padStart(2, '0')} · {project.kind}</p>
+    <p class="font-mono text-xs text-[var(--muted)]">{project.period}</p>
+  </div>
+  <h3 class="mt-2 w-fit text-2xl font-semibold tracking-tight" data-vt-slug={project.slug} data-vt-part="title">
+    <a href={`/work/${project.slug}/`} class="after:absolute after:inset-0">{project.name}</a>
+  </h3>
+  <p class="mt-2 max-w-prose text-[var(--muted)]">{project.summary}</p>
+  <ul class="mt-4 flex flex-wrap gap-1.5" aria-label="Tech stack">
+    {project.stack.slice(0, 5).map((s) => <li class="rounded-full border border-[var(--line)] px-2.5 py-0.5 font-mono text-xs text-[var(--muted)]">{s}</li>)}
+  </ul>
+</article>

@@ -1,0 +1,74 @@
+---
+// Brand marks from simple-icons, inlined at build time (no runtime request, nothing for the CSP to allow).
+// Tools simple-icons does not carry get a generic glyph (shield, database, cloud) in a colour close to the brand.
+import * as icons from 'simple-icons';
+
+const map: Record<string, string> = {
+  PHP: 'siPhp',
+  Laravel: 'siLaravel',
+  Livewire: 'siLivewire',
+  Java: 'siOpenjdk',
+  'C# (basic)': 'siDotnet',
+  TypeScript: 'siTypescript',
+  React: 'siReact',
+  'Inertia.js': 'siInertia',
+  'Vue.js': 'siVuedotjs',
+  'Tailwind CSS': 'siTailwindcss',
+  'Kotlin (Android)': 'siKotlin',
+  PostgreSQL: 'siPostgresql',
+  'MySQL / MariaDB': 'siMysql',
+  Redis: 'siRedis',
+  Docker: 'siDocker',
+  Nginx: 'siNginx',
+  Linux: 'siLinux',
+  Plesk: 'siPlesk',
+  Git: 'siGit',
+  'OWASP Top 10': 'siOwasp',
+  'REST APIs': 'siOpenapiinitiative',
+};
+
+// Stroke glyphs (24×24) for tools without a published mark.
+const glyphs = {
+  shield: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z M9 12l2 2 4-4',
+  db: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  cloud: 'M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.6 4.2 4.2 0 0 0 7 18z',
+  bolt: 'M13 2L4 14h7l-1 8 9-12h-7l1-8z',
+  layers: 'M12 3l9 5-9 5-9-5 9-5z M3 13l9 5 9-5',
+};
+const custom: Record<string, { glyph: keyof typeof glyphs; hex: string }> = {
+  Imunify360: { glyph: 'shield', hex: '2F80ED' },
+  ModSecurity: { glyph: 'shield', hex: 'E5484D' },
+  Fail2Ban: { glyph: 'shield', hex: 'F2994A' },
+  ClamAV: { glyph: 'shield', hex: 'EB5757' },
+  'AWS S3': { glyph: 'cloud', hex: 'FF9900' },
+  'SQL Server': { glyph: 'db', hex: 'CC2927' },
+  Indexing: { glyph: 'bolt', hex: 'F2C46D' },
+  'Materialized views': { glyph: 'layers', hex: '2DD4F0' },
+};
+
+interface Props {
+  name: string;
+  class?: string;
+  /** Use the brand colour instead of the surrounding text colour. */
+  brand?: boolean;
+}
+const { name, class: cls = 'size-5', brand = false } = Astro.props;
+const icon = (icons as Record<string, { path: string; hex: string } | undefined>)[map[name] ?? ''];
+const extra = custom[name];
+
+// Very dark brand colours (OpenJDK, OWASP…) would vanish on navy: those follow the text colour instead.
+const usable = (hex: string) => {
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.06;
+};
+const fill = (hex?: string) => (brand && hex && usable(hex) ? `#${hex}` : 'currentColor');
+const initials = name.replace(/[^A-Za-z0-9 ]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 3);
+---
+
+{icon ? (
+  <svg class={cls} viewBox="0 0 24 24" fill={fill(icon.hex)} aria-hidden="true" focusable="false"><path d={icon.path} /></svg>
+) : extra ? (
+  <svg class={cls} viewBox="0 0 24 24" fill="none" stroke={fill(extra.hex)} stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d={glyphs[extra.glyph]} /></svg>
+) : (
+  <span class={`${cls} grid place-items-center rounded-[5px] border border-current font-mono text-[0.5rem] font-bold leading-none`} aria-hidden="true">{initials}</span>
+)}

@@ -1,0 +1,98 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { projects, type Project } from '../../data/profile';
+import SecurityVisual from '../../components/SecurityVisual.astro';
+
+export function getStaticPaths() {
+  return projects.map((project, i) => ({
+    params: { slug: project.slug },
+    props: { project, next: projects[(i + 1) % projects.length] },
+  }));
+}
+
+interface Props {
+  project: Project;
+  next: Project;
+}
+const { project, next } = Astro.props;
+---
+
+<Base title={`${project.name} — Christian Hendry`} description={project.summary} expect="case-hero">
+  <article class="mx-auto max-w-6xl px-4 pt-32 sm:px-6 sm:pt-40">
+    <a href="/#work" class="link text-sm text-[var(--muted)]">← All work</a>
+    <p class="eyebrow enter mt-8">{project.kind} · {project.period}</p>
+    <h1 data-vt-slug={project.slug} data-vt-part="title" class="enter-solid mt-4 w-fit text-[clamp(2.75rem,8vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.04em]">{project.name}</h1>
+    <p class="enter mt-6 [--d:120ms] max-w-2xl text-lg leading-relaxed text-[var(--muted)] sm:text-xl">{project.summary}</p>
+
+    <dl class="enter mt-10 [--d:200ms] grid gap-6 border-y border-[var(--line)] py-6 sm:grid-cols-[1fr_2fr]">
+      <div>
+        <dt class="eyebrow">Role</dt>
+        <dd class="mt-1">{project.role}</dd>
+      </div>
+      <div>
+        <dt class="eyebrow">Stack</dt>
+        <dd class="mt-2 flex flex-wrap gap-1.5">
+          {project.stack.map((s) => <span class="rounded-full border border-[var(--line)] px-2.5 py-0.5 font-mono text-xs">{s}</span>)}
+        </dd>
+      </div>
+    </dl>
+
+{project.shots[0] ? (
+    <figure id="case-hero" data-vt-slug={project.slug} data-vt-part="shot" class="enter-solid glass mt-12 rounded-[24px] p-1.5 [--d:260ms]">
+      <Picture src={project.shots[0].src} alt={project.shots[0].alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={[640, 1200, 1800]} sizes="(min-width: 1152px) 1120px, 100vw" class="w-full rounded-[18px]" loading="eager" fetchpriority="high" />
+    </figure>
+    ) : (
+      <div id="case-hero" data-vt-slug={project.slug} data-vt-part="shot" class="enter-solid glass mt-12 rounded-[24px] p-1.5 [--d:260ms]"><SecurityVisual class="rounded-[18px] sm:text-sm" /></div>
+    )}
+    {project.note && <p class="mt-3 text-sm text-[var(--muted)]">{project.note}</p>}
+
+    <div data-reveal class="mt-20 grid gap-12 lg:grid-cols-[1fr_2fr]">
+      <h2 class="text-3xl font-semibold tracking-tight">The problem</h2>
+      <p class="text-lg leading-relaxed text-[var(--muted)]">{project.context}</p>
+    </div>
+
+    <div data-reveal class="mt-20 grid gap-12 lg:grid-cols-[1fr_2fr]">
+      <h2 class="text-3xl font-semibold tracking-tight">What I did</h2>
+      <ol class="space-y-8">
+        {project.work.map((w, i) => (
+          <li class="grid grid-cols-[2.5rem_1fr]">
+            <span class="font-mono text-sm text-[var(--accent)]">{String(i + 1).padStart(2, '0')}</span>
+            <div>
+              <h3 class="text-lg font-semibold">{w.title}</h3>
+              <p class="mt-1 leading-relaxed text-[var(--muted)]">{w.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+
+    <div data-reveal class="mt-20 grid gap-12 lg:grid-cols-[1fr_2fr]">
+      <h2 class="text-3xl font-semibold tracking-tight">Outcome</h2>
+      <ul class="space-y-3">
+        {project.outcomes.map((o) => <li class="glass rounded-2xl px-5 py-4 font-medium">{o}</li>)}
+      </ul>
+    </div>
+
+    {project.shots.length > 1 && (
+      <div class="mt-20 grid gap-8 md:grid-cols-2">
+        {project.shots.slice(1).map((s) => (
+          <figure data-reveal>
+            <div class="glass rounded-[22px] p-1.5">
+              <Picture src={s.src} alt={s.alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={[480, 800, 1200]} sizes="(min-width: 768px) 560px, 100vw" class="w-full rounded-[16px]" loading="lazy" />
+            </div>
+            {s.caption && <figcaption class="mt-3 text-sm text-[var(--muted)]">{s.caption}</figcaption>}
+          </figure>
+        ))}
+      </div>
+    )}
+
+    <a data-reveal href={`/work/${next.slug}/`} class="glass mt-28 flex items-center justify-between gap-6 rounded-[24px] p-6 sm:p-8">
+      <span>
+        <span class="eyebrow block">Next project</span>
+        <span class="mt-1 block w-fit text-2xl font-semibold tracking-tight sm:text-3xl" data-vt-slug={next.slug} data-vt-part="title">{next.name}</span>
+      </span>
+      <span class="text-2xl" aria-hidden="true">→</span>
+    </a>
+  </article>
+</Base>

@@ -1,0 +1,41 @@
+---
+// Drawn stand-in for a screenshot on the security case study: the hardening steps as a log.
+interface Props {
+  class?: string;
+}
+const { class: cls = '' } = Astro.props;
+const rows = [
+  { tag: 'scan', text: 'imunify360: malware scan', state: 'quarantined' },
+  { tag: 'code', text: 'upload middleware: block .php .phtml .phar', state: 'done' },
+  { tag: 'code', text: '.htaccess: no script execution in uploads', state: 'done' },
+  { tag: 'code', text: 'SQL: parameter binding in 11 controllers', state: 'done' },
+  { tag: 'code', text: 'headers · reCAPTCHA v3 · honeypot · throttle', state: 'done' },
+  { tag: 'srv', text: 'plesk firewall + fail2ban', state: 'on' },
+  { tag: 'srv', text: 'modsecurity WAF', state: 'on' },
+  { tag: 'srv', text: 'php: disable_functions · open_basedir', state: 'on' },
+];
+---
+
+<div class={`sec-visual relative overflow-hidden bg-[#0f1211] font-mono text-[11px] leading-relaxed text-[#cfd8d3] sm:text-xs ${cls}`} role="img" aria-label="Log of hardening steps: malware scan, code fixes for uploads and SQL, and server firewall, WAF and PHP settings">
+  <div class="flex items-center gap-1.5 border-b border-white/10 px-4 py-2.5">
+    <span class="size-2.5 rounded-full bg-[#ff5f57]"></span><span class="size-2.5 rounded-full bg-[#febc2e]"></span><span class="size-2.5 rounded-full bg-[#28c840]"></span>
+    <span class="ml-3 text-[#7d8a84]">hardening.log</span>
+  </div>
+  <ol class="space-y-1.5 px-4 py-4 sm:px-5">
+    {rows.map((r) => (
+      <li class="flex items-baseline gap-3">
+        <span class={`w-10 shrink-0 ${r.tag === 'scan' ? 'text-[#f5a97f]' : r.tag === 'code' ? 'text-[#8bd5ca]' : 'text-[#b7bdf8]'}`}>[{r.tag}]</span>
+        <span class="min-w-0 flex-1 truncate">{r.text}</span>
+        <span class={`shrink-0 ${r.state === 'quarantined' ? 'text-[#f5a97f]' : 'text-[#a6da95]'}`}>{r.state}</span>
+      </li>
+    ))}
+    <li class="pt-2 text-[#7d8a84]">$ <span class="sec-caret inline-block h-3.5 w-2 translate-y-0.5 bg-[#cfd8d3]"></span></li>
+  </ol>
+</div>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .sec-caret { animation: blink 1.1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+  }
+</style>

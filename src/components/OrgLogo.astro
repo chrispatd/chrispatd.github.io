@@ -1,0 +1,15 @@
+---
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  src: ImageMetadata;
+  name: string;
+  class?: string;
+}
+const { src, name, class: cls = 'size-14' } = Astro.props;
+---
+
+<span class={`${cls} grid shrink-0 place-items-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.6)] ring-1 ring-black/5`}>
+  <Picture src={src} alt={`${name} logo`} formats={['avif', 'webp']} fallbackFormat="png" widths={[64, 128]} sizes="56px" class="size-full object-contain" loading="lazy" />
+</span>
