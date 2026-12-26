@@ -1,0 +1,3 @@
+Hero landscape photos: crops of Poly Haven HDRI tonemapped previews, CC0 1.0 (polyhaven.com).
+  sky-night.jpg  "Rogland Clear Night"  https://polyhaven.com/a/rogland_clear_night
+  sky-day.jpg    "Qwantani Noon"        https://polyhaven.com/a/qwantani_noon

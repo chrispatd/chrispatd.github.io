@@ -5,8 +5,14 @@
   var theme = get('theme') === 'light' ? 'light' : 'dark';
   d.dataset.theme = theme;
   if (get('motion') === 'paused') d.classList.add('motion-paused');
-  var brands = (navigator.userAgentData && navigator.userAgentData.brands) || [];
-  if (brands.some(function (b) { return b.brand === 'Chromium'; })) d.classList.add('refract');
+
+  // Desk intro (DeskScene.astro): home page only, never for reduced motion.
+  if (location.pathname === '/' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    d.classList.add('desk');
+    // A refresh starts at the desk instead of where the last visit left off (unless a #section was asked for).
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    if (!location.hash) scrollTo(0, 0);
+  }
 
   // Morph a project card into its case study (and back). Names are set only for the
   // one project involved, so no two elements on a page ever share a name.

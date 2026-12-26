@@ -1,23 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import HeroScene from '../components/HeroScene.astro';
-import CodeWall from '../components/CodeWall.astro';
+import DataStory from '../components/DataStory.astro';
+import DeskScene from '../components/DeskScene.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import TechIcon from '../components/TechIcon.astro';
 import OrgLogo from '../components/OrgLogo.astro';
 import Credentials from '../components/Credentials.astro';
 import { profile, mailto, metrics, projects, experience, skills } from '../data/profile';
-
-// Statement scene: each word lights up in turn while the section is pinned (max 32 words, see global.css).
-// Words in `accent` are set in the serif italic.
-const statement =
-  'Production systems, built and run end to end — from the database schema to the server they ship on. Kept fast, secure, and online for 200+ schools.';
-const accent = new Set(['end', 'to', 'fast,', 'secure,', 'online']);
-const words = statement.split(' ').map((w, i, all) => ({
-  w,
-  // "end to end" only, not the later "to the server"
-  serif: accent.has(w) && (w !== 'to' || (all[i - 1] === 'end' && all[i + 1] === 'end')) && (w !== 'end' || all[i + 1] === 'to' || all[i - 1] === 'to'),
-}));
 
 // Count-up targets; written out so Tailwind can see each class.
 const toClass: Record<number, string> = { 200: '[--to:200]', 100: '[--to:100]', 3: '[--to:3]' };
@@ -28,20 +18,10 @@ const rows = [allSkills.slice(0, half), allSkills.slice(half)];
 ---
 
 <Base expect="hero">
+  <DeskScene />
   <HeroScene />
 
-  <!-- Scene 1: pinned statement -->
-  <section class="pin-scene statement-scene" aria-labelledby="statement-label">
-    <div class="pin-stage grid place-items-center px-4 sm:px-6">
-      <div class="mx-auto w-full max-w-5xl py-24 text-center">
-        <p id="statement-label" class="kicker inline-flex items-center gap-3"><span class="h-px w-10 bg-[var(--accent-2)] opacity-60" aria-hidden="true"></span>the craft<span class="h-px w-10 bg-[var(--accent-2)] opacity-60" aria-hidden="true"></span></p>
-        <p class="statement mx-auto mt-8 max-w-[22ch] text-balance text-[clamp(2.1rem,5.4vw,4.6rem)] font-medium leading-[1.06] tracking-[-0.035em] sm:max-w-none">
-          {words.map(({ w, serif }) => <><span class:list={['w', serif && 'serif']}>{w}</span>{' '}</>)}
-        </p>
-        <p class="mt-10 font-mono text-xs uppercase tracking-[0.2em] text-[var(--muted)]">Laravel · PostgreSQL · AWS · Docker · Linux</p>
-      </div>
-    </div>
-  </section>
+  <DataStory />
 
   <!-- Metrics -->
   <section aria-label="Highlights" class="mx-auto max-w-6xl px-4 sm:px-6">
@@ -64,8 +44,6 @@ const rows = [allSkills.slice(0, half), allSkills.slice(half)];
       ))}
     </dl>
   </section>
-
-  <CodeWall />
 
   <!-- Tech stack: running rows, brand colours, pause control -->
   <section class="marquee-section py-20" aria-labelledby="stack-marquee-title" data-marquee-section>
@@ -209,6 +187,7 @@ const rows = [allSkills.slice(0, half), allSkills.slice(half)];
           u.done.textContent = u.text.slice(0, i);
           u.rest.textContent = u.text.slice(i);
           u.rest.before(caret);
+          h1.classList.add('typing-on');
           await wait(base + Math.random() * base * 0.8);
         }
         await wait(base * 2.2);
@@ -237,7 +216,10 @@ const rows = [allSkills.slice(0, half), allSkills.slice(half)];
     } else {
       // Start when the portrait has painted (or after 1.2 s at most), so the typing is actually seen.
       const photo = document.querySelector<HTMLImageElement>('[data-hero-photo]');
-      const ready = photo && !photo.complete ? Promise.race([photo.decode().catch(() => {}), wait(1200)]) : Promise.resolve();
+      const photoReady = photo && !photo.complete ? Promise.race([photo.decode().catch(() => {}), wait(1200)]) : Promise.resolve();
+      // With the desk intro in front of the hero, type only once the hero is revealed.
+      const introDone = root.classList.contains('desk') ? new Promise((r) => document.addEventListener('intro:done', r, { once: true })) : Promise.resolve();
+      const ready = Promise.all([photoReady, introDone]);
       show(name, false);
       show(command, false);
       dot?.classList.add('type-rest');

@@ -1,0 +1,33 @@
+Desk intro assets (src/scripts/desk.ts)
+
+Textures, Poly Haven (polyhaven.com), CC0 1.0:
+  wood-*  Dark Wood
+  mat-*   Scuba Suede
+
+Models, Poly Haven, CC0 1.0:
+  plant.glb       Potted Plant 04
+  stationery.glb  Stationery Supplies
+  notebook.glb    Binder Notebook
+
+Models, Sketchfab, CC BY 4.0 (credit shown in the site footer):
+  dualsense.glb  "Playstation 5 Dualsense" by AHarmlessPotato
+                 https://sketchfab.com/3d-models/playstation-5-dualsense-878c1f882808477ab81c2fe86d5a3936
+                 (GLB conversion via github.com/DamonSea/Controller-Tester)
+  airpods.glb    "Airpods Pro With Magsafe Charging Case Ios15" by polyman Studio
+                 https://sketchfab.com/3d-models/airpods-pro-with-magsafe-charging-case-ios15-52e5f28b37f94f05b6c0768773137689
+  mouse.glb      "3D Lightweight Gaming Mouse - High Poly" by Manix3D
+                 https://sketchfab.com/3d-models/3d-lightweight-gaming-mouse-high-poly-07650d3381e9463287c827b2e9651db4
+
+  iphone.glb     "Iphone 14 Pro" by mister dude
+                 https://sketchfab.com/3d-models/iphone-14-pro-5cb0778041a34f09b409a38c687bb1d4
+
+Models, Sketchfab, CC BY-SA 4.0 (credit in the footer; the optimised GLB is under the same licence):
+  cappuccino.glb "Cup of cappuccino" by Elen
+                 https://sketchfab.com/3d-models/cup-of-cappuccino-04f2c34a3df94e58be97c2830e7e462a
+
+All models were converted to GLB and optimised (quantised geometry, simplified meshes, WebP textures).
+
+Laptop, Sketchfab Standard licence (no attribution required):
+  macbook.glb    "MacBook Pro 14-inch M5" by Apple User
+                 https://sketchfab.com/3d-models/macbook-pro-14-inch-m5-652a992f4f244122ae251f9cbb81da1e
+                 (simplified, WebP textures; the lid is re-pivoted at runtime and the panel shows the site's hero)

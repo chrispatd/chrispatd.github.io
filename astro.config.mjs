@@ -46,9 +46,11 @@ export default defineConfig({
       },
       directives: [
         "default-src 'self'",
-        "img-src 'self' data:",
+        // blob: is only what the page's own scripts create: the 3D desk unpacks textures embedded in its
+        // .glb models into blob: URLs and fetches them (three.js GLTFLoader).
+        "img-src 'self' data: blob:",
         "font-src 'self'",
-        "connect-src 'self'",
+        "connect-src 'self' blob:",
         "object-src 'none'",
         "base-uri 'none'",
         "form-action 'self'",

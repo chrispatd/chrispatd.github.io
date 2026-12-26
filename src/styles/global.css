@@ -215,10 +215,10 @@ body {
   scale: 0.85;
 }
 
+/* Glass look without the cost: a tinted surface and a bright rim. Backdrop blur re-samples everything
+   behind the element on every frame, so it is reserved for the few elements that need it (.glass-blur). */
 .glass {
-  background: var(--glass-tint);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
+  background: color-mix(in oklab, var(--glass-tint), var(--bg) 30%);
   border: 1px solid var(--glass-edge);
   box-shadow:
     inset 0 1px 0 0 var(--glass-edge),
@@ -226,8 +226,9 @@ body {
     0 18px 40px -20px rgb(0 0 0 / 0.5);
 }
 
-.refract .glass-refract {
-  backdrop-filter: url(#liquid) blur(6px) saturate(160%);
+.glass-blur {
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
 }
 
 .eyebrow {
@@ -243,13 +244,6 @@ body {
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 400;
-  letter-spacing: -0.01em;
-}
-.statement .serif {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
-  font-size: 1.12em;
   letter-spacing: -0.01em;
 }
 
@@ -315,25 +309,10 @@ body {
 .type-rest {
   visibility: hidden;
 }
-
-/* Syntax colours for the code windows. */
-.tok-k { color: #c792ea; }
-.tok-t { color: #82aaff; }
-.tok-f { color: #7fdbca; }
-.tok-s { color: #f2c46d; }
-.tok-v { color: #f78c6c; }
-.tok-c { color: #6b7a99; font-style: italic; }
-:root[data-theme='light'] .tok-k { color: #7c3aed; }
-:root[data-theme='light'] .tok-t { color: #1d4ed8; }
-:root[data-theme='light'] .tok-f { color: #0f766e; }
-:root[data-theme='light'] .tok-s { color: #a16207; }
-:root[data-theme='light'] .tok-v { color: #c2410c; }
-:root[data-theme='light'] .tok-c { color: #5b6680; }
-:root[data-theme='light'] .tok-n { color: #c2410c; }
-:root[data-theme='light'] :is(.tok-add, .tok-ok) { color: #15803d; }
-:root[data-theme='light'] .tok-del { color: #b91c1c; }
-:root[data-theme='light'] .tag-security { color: #b42318; }
-:root[data-theme='light'] .tag-performance { color: #8a5a00; }
+/* No caret parked at the end of the empty line before typing starts. */
+.js [data-type]:not(.typing-on):not(.typed-done) .caret {
+  visibility: hidden;
+}
 
 /* Count-up metrics: registered so the integer can be interpolated by a scroll timeline. */
 @property --n {
@@ -600,110 +579,6 @@ body {
     @keyframes hero-person { to { transform: translateY(10%) scale(0.96); } }
     @keyframes hero-near { to { transform: translateY(4%); } }
     @keyframes hero-ui { to { transform: translateY(-30%); opacity: 0; } }
-
-    /* Pinned scenes: a tall section with a sticky stage; children animate across the section's scroll. */
-    .pin-scene {
-      view-timeline: --scene;
-    }
-    .statement-scene { height: 320vh; }
-    .statement-scene .pin-stage {
-      position: sticky;
-      top: 0;
-      height: 100dvh;
-    }
-
-    /* Scene 1: statement lights up word by word. */
-    .statement .w {
-      color: color-mix(in oklab, var(--ink) 18%, transparent);
-      animation: word-on auto linear both;
-      animation-timeline: --scene;
-    }
-    @keyframes word-on {
-      to { color: var(--ink); }
-    }
-    .statement .w.serif {
-      animation-name: word-on-hl;
-    }
-    @keyframes word-on-hl {
-      to { color: var(--accent-2); }
-    }
-    .statement .w:nth-child(1) { animation-range: contain 0% contain 8%; }
-    .statement .w:nth-child(2) { animation-range: contain 3% contain 11%; }
-    .statement .w:nth-child(3) { animation-range: contain 6% contain 14%; }
-    .statement .w:nth-child(4) { animation-range: contain 9% contain 17%; }
-    .statement .w:nth-child(5) { animation-range: contain 12% contain 20%; }
-    .statement .w:nth-child(6) { animation-range: contain 15% contain 23%; }
-    .statement .w:nth-child(7) { animation-range: contain 18% contain 26%; }
-    .statement .w:nth-child(8) { animation-range: contain 21% contain 29%; }
-    .statement .w:nth-child(9) { animation-range: contain 24% contain 32%; }
-    .statement .w:nth-child(10) { animation-range: contain 27% contain 35%; }
-    .statement .w:nth-child(11) { animation-range: contain 30% contain 38%; }
-    .statement .w:nth-child(12) { animation-range: contain 33% contain 41%; }
-    .statement .w:nth-child(13) { animation-range: contain 36% contain 44%; }
-    .statement .w:nth-child(14) { animation-range: contain 39% contain 47%; }
-    .statement .w:nth-child(15) { animation-range: contain 42% contain 50%; }
-    .statement .w:nth-child(16) { animation-range: contain 45% contain 53%; }
-    .statement .w:nth-child(17) { animation-range: contain 48% contain 56%; }
-    .statement .w:nth-child(18) { animation-range: contain 51% contain 59%; }
-    .statement .w:nth-child(19) { animation-range: contain 54% contain 62%; }
-    .statement .w:nth-child(20) { animation-range: contain 57% contain 65%; }
-    .statement .w:nth-child(21) { animation-range: contain 60% contain 68%; }
-    .statement .w:nth-child(22) { animation-range: contain 63% contain 71%; }
-    .statement .w:nth-child(23) { animation-range: contain 66% contain 74%; }
-    .statement .w:nth-child(24) { animation-range: contain 69% contain 77%; }
-    .statement .w:nth-child(25) { animation-range: contain 72% contain 80%; }
-    .statement .w:nth-child(26) { animation-range: contain 75% contain 83%; }
-    .statement .w:nth-child(27) { animation-range: contain 78% contain 86%; }
-    .statement .w:nth-child(28) { animation-range: contain 81% contain 89%; }
-    .statement .w:nth-child(29) { animation-range: contain 84% contain 92%; }
-    .statement .w:nth-child(30) { animation-range: contain 87% contain 95%; }
-    .statement .w:nth-child(31) { animation-range: contain 90% contain 98%; }
-    .statement .w:nth-child(32) { animation-range: contain 93% contain 101%; }
-
-    /* Scene 2: the code wall assembles. Windows fly in from all sides while the section is pinned (wide screens). */
-    /* Pinned only where the assembled wall fits in one screen; shorter screens scroll it normally. */
-    @media (min-width: 1100px) and (min-height: 820px) {
-      .code-scene { height: 300vh; }
-      .code-scene .pin-stage {
-        position: sticky;
-        top: 0;
-        height: 100dvh;
-        padding-top: 5.5rem;
-        padding-bottom: 1.5rem;
-      }
-      /* Keyboard focus inside the wall shows it assembled (focus can't scroll a sticky stage forward). */
-      .code-scene:focus-within :is(.code-window, .scene-title) {
-        animation: none;
-      }
-      .code-scene .scene-title {
-        animation: title-settle auto linear both;
-        animation-timeline: --scene;
-        animation-range: contain 0% contain 30%;
-      }
-      @keyframes title-settle {
-        from { scale: 1.35; translate: 0 18vh; }
-      }
-      .code-scene .code-window {
-        animation: win-in auto linear both;
-        animation-timeline: --scene;
-      }
-      @keyframes win-in {
-        from {
-          transform: perspective(1400px) translate(var(--fx, 0), var(--fy, 40vh)) rotateX(var(--rx, 0deg)) rotate(var(--fr, 0deg)) scale(0.55);
-          opacity: 0;
-        }
-        45% { opacity: 1; }
-      }
-      .code-scene .area-main { --fy: 45vh; --rx: 40deg; animation-range: contain 0% contain 38%; }
-      .code-scene .area-a { --fx: -45vw; --fy: -20vh; --fr: -12deg; animation-range: contain 6% contain 42%; }
-      .code-scene .area-b { --fx: -50vw; --fy: 10vh; --fr: 9deg; animation-range: contain 10% contain 46%; }
-      .code-scene .area-c { --fx: 45vw; --fy: -22vh; --fr: 12deg; animation-range: contain 8% contain 44%; }
-      .code-scene .area-d { --fx: 50vw; --fy: 8vh; --fr: -9deg; animation-range: contain 12% contain 48%; }
-      .code-scene .area-e { --fx: -30vw; --fy: 50vh; --fr: -8deg; animation-range: contain 16% contain 52%; }
-      .code-scene .area-f { --fx: -10vw; --fy: 60vh; --fr: 6deg; animation-range: contain 20% contain 55%; }
-      .code-scene .area-g { --fx: 10vw; --fy: 60vh; --fr: -6deg; animation-range: contain 22% contain 57%; }
-      .code-scene .area-h { --fx: 30vw; --fy: 50vh; --fr: 8deg; animation-range: contain 18% contain 54%; }
-    }
 
     /* Metrics count up as they scroll in. */
     .count-anim {

@@ -1,0 +1,536 @@
+---
+// Scroll story: the five systems, told in light fibres (WebGL2, all code, no film).
+// Scrolling is the play button. One eased scroll value drives the fibre shape, every caption and every
+// project card, so scrolling back plays it all in reverse. Each line is a fact from the case studies.
+//
+// Progressive enhancement: the markup is a normal stacked section (no JS, no WebGL2, reduced motion).
+// The script adds .is-live, which pins the stage and hands the timeline to the fibres.
+import { Picture } from 'astro:assets';
+import SecurityVisual from './SecurityVisual.astro';
+import { mailto, projects } from '../data/profile';
+
+const bySlug = Object.fromEntries(projects.map((p) => [p.slug, p]));
+// side: where the fibres and the card sit (1 = right, -1 = left); the caption takes the other side.
+const scenes = [
+  { slug: 'my-home-school', side: 1, line: '200+ schools, one platform.', sub: '100 GB+ of files moved to AWS S3 without deleting a source file.' },
+  { slug: 'pln-d-movement', side: -1, line: '~20 s to near real-time.', sub: 'Hierarchical KPIs precomputed in materialized views.' },
+  { slug: 'security-hardening', side: 1, line: 'Cleaned, then closed at three layers.', sub: 'Application, web server and network, after a real incident.' },
+  { slug: 'pkbm-bloom', side: -1, line: 'Four programs, one system.', sub: 'Built almost single-handedly with Laravel 13 and Livewire 4.' },
+  { slug: 'lokerja', side: 1, line: 'Every application in one place.', sub: 'Weekly targets, streaks, and a Chrome extension that saves vacancies.' },
+].map((s, i) => ({ ...s, n: String(i + 1).padStart(2, '0'), project: bySlug[s.slug] }));
+---
+
+<section class="story" data-story aria-labelledby="story-title">
+  <div class="story-stage">
+    <canvas class="story-canvas" data-story-canvas aria-hidden="true"></canvas>
+    <div class="story-vignette" aria-hidden="true"></div>
+
+    <!-- 0: opening -->
+    <div class="story-cap pos-left" data-cap>
+      <p class="kicker">// selected systems</p>
+      <h2 id="story-title" class="story-line">Five systems, all in production.</h2>
+      <p class="story-sub">Schools, a national utility, and a product of my own. Scroll through them.</p>
+    </div>
+
+    <!-- 1..5: one scene per project -->
+    {scenes.map((s) => (
+      <div class:list={['story-scene', s.side > 0 ? 'card-right' : 'card-left']} data-scene data-side={s.side}>
+        <div class="story-cap" data-cap>
+          <p class="kicker">{s.n} · {s.project.name}</p>
+          <p class="story-line">{s.line}</p>
+          <p class="story-sub">{s.sub}</p>
+        </div>
+        <a href={`/work/${s.slug}/`} class="story-card" data-card data-cursor="View" aria-label={`${s.project.name} case study`}>
+          <span class="story-card-frame">
+            {s.project.shots[0] ? (
+              <Picture src={s.project.shots[0].src} alt={s.project.shots[0].alt} formats={['avif', 'webp']} widths={[480, 760, 1100]} sizes="(min-width: 1024px) 36rem, 86vw" class="block h-auto w-full" loading="lazy" decoding="async" />
+            ) : (
+              <SecurityVisual class="aspect-[16/10] sm:text-sm" />
+            )}
+          </span>
+          <span class="story-card-label">{s.project.kind} · Read the case study →</span>
+        </a>
+      </div>
+    ))}
+
+    <!-- 6: finale -->
+    <div class="story-cap pos-final" data-cap>
+      <p class="kicker">// and still running</p>
+      <p class="story-line">Built, shipped, kept online.</p>
+      <div class="story-cta">
+        <a href="#work" class="btn-primary rounded-full px-6 py-3 font-medium">See all the work</a>
+        <a href={mailto} class="story-ghost rounded-full px-6 py-3 font-medium">Email me</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .story {
+    --st-bg: #040a1c;
+    --st-ink: #eef3ff;
+    --st-muted: #a7b8da;
+    --accent: #5b8cff;
+    --accent-2: #2dd4f0;
+    position: relative;
+    margin-top: 6rem;
+    background: var(--st-bg);
+    color: var(--st-ink);
+  }
+  /* Static layout (default): scenes stacked. */
+  .story-stage {
+    display: grid;
+    gap: 4.5rem;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding: 6rem 1rem;
+  }
+  .story-scene {
+    display: grid;
+    gap: 1.5rem;
+    align-items: center;
+  }
+  @media (min-width: 900px) {
+    .story-scene {
+      grid-template-columns: 1fr 1.15fr;
+      gap: 3rem;
+    }
+    .story-scene.card-left .story-card {
+      order: -1;
+    }
+  }
+  .story-canvas,
+  .story-vignette {
+    display: none;
+  }
+  .story-line {
+    margin-top: 0.75rem;
+    font-size: clamp(2.1rem, 4.8vw, 4.2rem);
+    font-weight: 500;
+    line-height: 1.03;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .story-sub {
+    margin-top: 0.9rem;
+    max-width: 30rem;
+    font-size: 1.05rem;
+    color: var(--st-muted);
+  }
+  .story-card {
+    display: block;
+    border-radius: 20px;
+    padding: 6px;
+    background: rgb(13 26 58 / 0.7);
+    border: 1px solid rgb(150 180 255 / 0.18);
+    box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.8), 0 0 60px -20px rgb(45 212 240 / 0.25);
+    transition: border-color 0.25s;
+  }
+  .story-card:hover {
+    border-color: rgb(45 212 240 / 0.55);
+  }
+  .story-card-frame {
+    display: block;
+    overflow: hidden;
+    border-radius: 15px;
+    background: #fff;
+  }
+  .story-card-label {
+    display: block;
+    padding: 0.7rem 0.6rem 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--st-muted);
+  }
+  .story-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+  }
+  .story-ghost {
+    border: 1px solid rgb(150 180 255 / 0.3);
+    color: var(--st-ink);
+    background: rgb(13 26 58 / 0.7);
+    transition: background-color 0.2s;
+  }
+  .story-ghost:hover {
+    background: rgb(40 60 110 / 0.8);
+  }
+
+  /* Live: a tall track with a pinned stage; the script fades and moves captions and cards. */
+  .story:global(.is-live) {
+    height: 1100vh;
+  }
+  .story:global(.is-live) .story-stage {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100svh;
+    max-width: none;
+    padding: 0;
+    overflow: hidden;
+  }
+  .story:global(.is-live) .story-canvas {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .story:global(.is-live) .story-vignette {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to bottom, var(--bg) 0%, transparent 9%, transparent 91%, var(--bg) 100%),
+      radial-gradient(120% 90% at 50% 50%, transparent 55%, rgb(2 5 14 / 0.55));
+  }
+  .story:global(.is-live) .story-scene {
+    display: contents;
+  }
+  .story:global(.is-live) :is(.story-cap, .story-card) {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    will-change: opacity, transform;
+  }
+  .story:global(.is-live) .story-cap {
+    max-width: min(30rem, 86vw);
+  }
+  .story:global(.is-live) .pos-left,
+  .story:global(.is-live) .card-right .story-cap {
+    left: max(1.5rem, 6vw);
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .story:global(.is-live) .card-left .story-cap {
+    right: max(1.5rem, 6vw);
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .story:global(.is-live) .story-card {
+    top: 50%;
+    width: min(36rem, 44vw);
+    translate: 0 -50%;
+  }
+  .story:global(.is-live) .card-right .story-card { right: max(1.5rem, 5vw); }
+  .story:global(.is-live) .card-left .story-card { left: max(1.5rem, 5vw); }
+  .story:global(.is-live) .pos-final {
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    text-align: center;
+    max-width: min(46rem, 90vw);
+  }
+  .story:global(.is-live) .pos-final .story-cta {
+    justify-content: center;
+  }
+  @media (max-width: 899px) {
+    .story:global(.is-live) {
+      height: 950vh;
+    }
+    .story:global(.is-live) :is(.pos-left, .card-right .story-cap, .card-left .story-cap) {
+      left: 1.25rem;
+      right: 1.25rem;
+      top: auto;
+      bottom: 8vh;
+      translate: none;
+    }
+    .story:global(.is-live) .story-card {
+      top: 12vh;
+      left: 1.25rem;
+      right: 1.25rem;
+      width: auto;
+      translate: none;
+    }
+    .story:global(.is-live) .story-line {
+      font-size: clamp(1.9rem, 8.5vw, 2.6rem);
+    }
+  }
+</style>
+
+<script>
+  const section = document.querySelector<HTMLElement>('[data-story]');
+  const canvas = section?.querySelector<HTMLCanvasElement>('[data-story-canvas]');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const gl = canvas && !still.matches ? canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' }) : null;
+
+  if (section && canvas && gl) {
+    section.classList.add('is-live');
+    const caps = [...section.querySelectorAll<HTMLElement>('[data-cap]')];
+    const cards = [...section.querySelectorAll<HTMLElement>('[data-card]')];
+    const sides = [1, ...[...section.querySelectorAll<HTMLElement>('[data-scene]')].map((s) => Number(s.dataset.side)), 0];
+    const narrow = matchMedia('(max-width: 899px)');
+    const root = document.documentElement;
+    const SCENES = caps.length; // 7
+
+    // Budget: strands, segments and pixel density, smaller on phones. Soft fibres don't need full DPR.
+    const STRANDS = narrow.matches ? 360 : 900;
+    const SEG = narrow.matches ? 40 : 56;
+    const DPR = Math.min(devicePixelRatio || 1, narrow.matches ? 1 : 1.25);
+
+    // ---------- shaders ----------
+    const vs = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec4 seedA;
+    layout(location=1) in vec4 seedB;
+    uniform float uSeg, uAspect, uTime, uWidth, uSide, uMobile;
+    uniform vec2 uRes;
+    uniform float w[7];
+    out float vSide; out float vU; out vec4 vSeed; out float vLane;
+    const float TAU = 6.2831853;
+
+    // Where the shape sits: beside the card on wide screens, behind the card (upper half) on phones.
+    vec2 home() { return mix(vec2(uSide * uAspect * 0.42, 0.0), vec2(0.0, 0.42), uMobile); }
+
+    vec2 fan(float u, vec4 a, vec4 b) {
+      vec2 o = vec2(uAspect * 1.02, -0.25 + (a.w - 0.5) * 0.2);
+      float ang = 3.14159 + (a.x - 0.5) * 1.55;
+      float len = uAspect * (0.95 + a.y * 0.75);
+      vec2 dir = vec2(cos(ang), sin(ang)); vec2 n = vec2(-dir.y, dir.x);
+      return o + dir * len * u + n * sin(u * 3.14159) * (a.z - 0.5) * 0.5 + n * sin(u * 9.0 + b.x * TAU + uTime * 0.6) * 0.012;
+    }
+    // My Home School: strands from all over (the schools) curve into one hub (the platform).
+    vec2 converge(float u, vec4 a, vec4 b) {
+      vec2 hub = home();
+      float ang = a.x * TAU;
+      vec2 from = hub + vec2(cos(ang) * uAspect * 1.5, sin(ang) * 1.3);
+      vec2 mid = mix(from, hub, 0.5) + vec2(-sin(ang), cos(ang)) * (a.y - 0.5) * 0.6;
+      float k = smoothstep(0.0, 1.0, u);
+      vec2 p = mix(mix(from, mid, k), mix(mid, hub, k), k);
+      return p + vec2(sin(u * 12.0 + uTime * 0.8 + b.x * TAU), cos(u * 10.0 + b.y * TAU)) * 0.008;
+    }
+    // PLN: a ball of yarn, the whole tree being recomputed.
+    vec2 knot(float u, vec4 a, vec4 b) {
+      float rad = 0.12 + 0.5 * pow(b.y, 0.7);
+      float th = TAU * (u * (1.2 + a.z * 1.6) + a.x) + uTime * (0.15 + a.w * 0.2);
+      float tilt = a.y * 3.14159;
+      vec2 e = vec2(cos(th), sin(th) * (0.25 + 0.75 * a.w));
+      vec2 rot = vec2(e.x * cos(tilt) - e.y * sin(tilt), e.x * sin(tilt) + e.y * cos(tilt));
+      return home() + rot * rad * (1.0 + 0.18 * sin(th * 3.0 + b.x * TAU)) * vec2(1.0, 0.9);
+    }
+    // Security: three concentric layers of defence, each an arc with a gap, turning slowly.
+    vec2 rings(float u, vec4 a, vec4 b) {
+      float layer = floor(a.x * 3.0);
+      float r = 0.26 + layer * 0.17 + (a.y - 0.5) * 0.025;
+      float start = a.z * TAU + uTime * (0.08 + layer * 0.04) * (mod(layer, 2.0) * 2.0 - 1.0);
+      float th = start + u * TAU * 0.82;
+      return home() + vec2(cos(th), sin(th)) * r * vec2(1.0, 0.92);
+    }
+    // PKBM Bloom: four lanes (programs) merge into one.
+    vec2 merge(float u, vec4 a, vec4 b) {
+      float lane = floor(a.x * 4.0);
+      float y0 = 0.48 - lane * 0.32 + (a.y - 0.5) * 0.05;
+      float y1 = (a.y - 0.5) * 0.06;
+      // runs from the outer edge on the card's side and merges just past the card, clear of the caption
+      float x = mix(uSide * uAspect * 1.08, uSide * uAspect * 0.02, u);
+      x = mix(x, mix(-uAspect * 1.05, uAspect * 1.05, u), uMobile);
+      float k = smoothstep(0.3, 0.78, u);
+      return vec2(x, mix(y0, y1, k) + mix(0.0, home().y, uMobile));
+    }
+    // Lokerja: a grid of rows lit in cells, like an activity heatmap.
+    vec2 grid(float u, vec4 a, vec4 b) {
+      float row = floor(a.x * 7.0);
+      vec2 h = home();
+      float x = h.x + (u - 0.5) * mix(uAspect * 0.9, uAspect * 1.6, uMobile);
+      return vec2(x, h.y + 0.39 - row * 0.13 + (a.y - 0.5) * 0.03);
+    }
+    vec2 iris(float u, vec4 a, vec4 b) {
+      float phi = a.x * TAU + u * 0.9 + uTime * 0.05;
+      float r = mix(1.9 * max(uAspect, 1.0), 0.36 + a.y * 0.05, smoothstep(0.0, 1.0, u));
+      return vec2(cos(phi), sin(phi)) * r * vec2(1.0, 0.82);
+    }
+    vec2 shape(float u, vec4 a, vec4 b) {
+      vec2 p = vec2(0.0);
+      if (w[0] > 0.0) p += fan(u, a, b) * w[0];
+      if (w[1] > 0.0) p += converge(u, a, b) * w[1];
+      if (w[2] > 0.0) p += knot(u, a, b) * w[2];
+      if (w[3] > 0.0) p += rings(u, a, b) * w[3];
+      if (w[4] > 0.0) p += merge(u, a, b) * w[4];
+      if (w[5] > 0.0) p += grid(u, a, b) * w[5];
+      if (w[6] > 0.0) p += iris(u, a, b) * w[6];
+      return p;
+    }
+    void main() {
+      int seg = gl_VertexID >> 1;
+      float side = float(gl_VertexID & 1) * 2.0 - 1.0;
+      float u = float(seg) / (uSeg - 1.0);
+      float du = 1.0 / (uSeg - 1.0);
+      vec2 p = shape(u, seedA, seedB);
+      vec2 p0 = shape(max(u - du, 0.0), seedA, seedB);
+      vec2 p1 = shape(min(u + du, 1.0), seedA, seedB);
+      vec2 toNdc = vec2(1.0 / uAspect, 1.0);
+      vec2 t = (p1 - p0) * toNdc * uRes;
+      t = length(t) > 1e-5 ? normalize(t) : vec2(1.0, 0.0);
+      vec2 n = vec2(-t.y, t.x);
+      float depth = seedB.z;
+      float wpx = uWidth * (0.6 + seedA.y * 0.9) * (1.0 + depth * depth * 3.0);
+      gl_Position = vec4(p * toNdc + n * side * wpx / uRes * 2.0, 0.0, 1.0);
+      vSide = side; vU = u; vSeed = seedB;
+      vLane = floor(seedA.x * 7.0);
+    }`;
+
+    // highp to match the vertex shader: uniforms shared by both stages must have the same precision.
+    const fs = `#version 300 es
+    precision highp float;
+    in float vSide; in float vU; in vec4 vSeed; in float vLane;
+    uniform float uTime, uGain;
+    uniform float w[7];
+    out vec4 o;
+    void main() {
+      float x = vSide;
+      float core = exp(-x * x * 14.0);
+      float body = exp(-x * x * 2.4) * 0.45 + core * 0.55;
+      float ends = smoothstep(0.0, 0.08, vU) * smoothstep(1.0, 0.86, vU);
+      float flow = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(6.2831 * (vU * 2.2 - uTime * (0.12 + vSeed.x * 0.2) + vSeed.y)), 3.0);
+      // heatmap scene: light sits in cells that switch on and off
+      float cell = step(0.5, fract(sin(floor(vU * 12.0) * 12.9898 + vLane * 78.233 + floor(uTime * 0.7)) * 43758.5453));
+      flow = mix(flow, 0.15 + 0.9 * cell, w[5]);
+      float depth = vSeed.z;
+      float a = body * ends * flow * uGain * (0.35 + vSeed.w * 0.65) / (1.0 + depth * depth * 5.0);
+      vec3 deep = vec3(0.12, 0.23, 0.62), blue = vec3(0.36, 0.55, 1.0), cyan = vec3(0.18, 0.83, 0.94), hot = vec3(0.92, 0.97, 1.0);
+      vec3 c = mix(deep, blue, smoothstep(0.0, 0.55, vSeed.x));
+      c = mix(c, cyan, smoothstep(0.55, 1.0, vSeed.x));
+      c = mix(c, hot, core * 0.3 * flow);
+      o = vec4(c * a, 1.0);
+    }`;
+
+    const compile = (type: number, src: string) => {
+      const sh = gl.createShader(type)!;
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) ?? 'shader');
+      return sh;
+    };
+    let prog: WebGLProgram;
+    try {
+      prog = gl.createProgram()!;
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link');
+    } catch (err) {
+      section.classList.remove('is-live'); // fall back to the stacked layout
+      throw err;
+    }
+    gl.useProgram(prog);
+
+    let seed = 20240611;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const seeds = new Float32Array(STRANDS * 8);
+    for (let i = 0; i < seeds.length; i++) seeds[i] = rand();
+    for (let i = 0; i < STRANDS; i++) seeds[i * 8 + 6] = Math.pow(rand(), 3.5); // mostly far, a few near
+    gl.bindVertexArray(gl.createVertexArray());
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
+    gl.vertexAttribDivisor(0, 1);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
+    gl.vertexAttribDivisor(1, 1);
+
+    const U = (name: string) => gl.getUniformLocation(prog, name);
+    const uni = { seg: U('uSeg'), aspect: U('uAspect'), time: U('uTime'), width: U('uWidth'), res: U('uRes'), gain: U('uGain'), side: U('uSide'), mobile: U('uMobile'), w: U('w') };
+    gl.uniform1f(uni.seg, SEG);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); // screen: overlaps glow and saturate softly
+    gl.clearColor(4 / 255, 10 / 255, 28 / 255, 1);
+
+    let dirty = true;
+    const resize = () => {
+      const W = Math.max(1, Math.round(canvas.clientWidth * DPR));
+      const H = Math.max(1, Math.round(canvas.clientHeight * DPR));
+      canvas.width = W;
+      canvas.height = H;
+      gl.viewport(0, 0, W, H);
+      gl.uniform2f(uni.res, W, H);
+      gl.uniform1f(uni.aspect, W / H);
+      gl.uniform1f(uni.width, 1.15 * DPR);
+      gl.uniform1f(uni.gain, narrow.matches ? 0.5 : 0.3);
+      gl.uniform1f(uni.mobile, narrow.matches ? 1 : 0);
+      dirty = true;
+    };
+    new ResizeObserver(resize).observe(canvas);
+    resize();
+
+    // ---------- timeline ----------
+    // Scroll progress (0..1) -> story time tau (0..6): flat plateaus where a scene is read, eased ramps between.
+    const PLATEAU = 0.085;
+    const RAMP = (1 - PLATEAU * SCENES) / (SCENES - 1);
+    const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const ease = (k: number) => k * k * (3 - 2 * k);
+    const toTau = (p: number) => {
+      const span = PLATEAU + RAMP;
+      const i = Math.min(SCENES - 1, Math.floor(p / span));
+      const into = p - i * span;
+      return into <= PLATEAU || i === SCENES - 1 ? i : i + ease(clamp((into - PLATEAU) / RAMP));
+    };
+    const plateauCentre = (i: number) => i * (PLATEAU + RAMP) + PLATEAU / 2;
+
+    let goal = 0, s = 0, time = 0, last = performance.now(), raf = 0, visible = false, odd = false;
+    const measure = () => {
+      const r = section.getBoundingClientRect();
+      goal = clamp(-r.top / Math.max(1, r.height - innerHeight));
+    };
+    addEventListener('scroll', () => { if (visible) { measure(); dirty = true; } }, { passive: true });
+
+    const weights = new Float32Array(7);
+    const frame = (now: number) => {
+      raf = visible ? requestAnimationFrame(frame) : 0;
+      const dt = Math.min(64, now - last);
+      last = now;
+      const moving = Math.abs(goal - s) > 1e-4;
+      s = moving ? s + (goal - s) * (1 - Math.exp(-dt / 120)) : goal;
+      const paused = root.classList.contains('motion-paused');
+      // Idle (no scroll): only the light flow moves, so draw at half rate; paused and idle: don't draw.
+      odd = !odd;
+      if (!moving && !dirty && (paused || odd)) return;
+      dirty = false;
+      if (!paused) time += dt / 1000;
+      const tau = toTau(s);
+
+      for (let i = 0; i < 7; i++) weights[i] = ease(clamp(1 - Math.abs(tau - i)));
+      gl.uniform1fv(uni.w, weights);
+      // the fibres slide to the side of the current card
+      const i0 = Math.floor(tau), f = ease(tau - i0);
+      gl.uniform1f(uni.side, sides[i0] + (sides[Math.min(SCENES - 1, i0 + 1)] - sides[i0]) * f);
+      gl.uniform1f(uni.time, time);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, SEG * 2, STRANDS);
+
+      // captions and cards: each lives in a window around its scene
+      caps.forEach((c, i) => {
+        const d = tau - i;
+        const op = clamp(1 - (Math.abs(d) - 0.15) / 0.22);
+        c.style.opacity = op.toFixed(3);
+        c.style.transform = `translateY(${(-d * 36).toFixed(1)}px)`;
+        c.style.pointerEvents = op > 0.5 ? 'auto' : 'none';
+      });
+      cards.forEach((c, j) => {
+        const d = tau - (j + 1);
+        const op = clamp(1 - (Math.abs(d) - 0.12) / 0.24);
+        c.style.opacity = op.toFixed(3);
+        c.style.transform = `translateY(${(-d * 70).toFixed(1)}px) scale(${(0.9 + 0.1 * op).toFixed(3)})`;
+        c.style.pointerEvents = op > 0.5 ? 'auto' : 'none';
+      });
+    };
+
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !raf) { measure(); dirty = true; last = performance.now(); raf = requestAnimationFrame(frame); }
+    }).observe(section);
+
+    // Keyboard: focusing a card or button scrolls the page to that scene so it is visible.
+    section.addEventListener('focusin', (e) => {
+      const t = e.target as Element;
+      const card = t.closest('[data-card]');
+      const i = card ? cards.indexOf(card as HTMLElement) + 1 : t.closest('.pos-final') ? SCENES - 1 : -1;
+      if (i < 0) return;
+      const top = section.getBoundingClientRect().top + scrollY;
+      scrollTo({ top: top + (section.offsetHeight - innerHeight) * plateauCentre(i), behavior: 'instant' });
+    });
+  }
+</script>
